@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="hoyoget_background">#FFF7F7F7</color>
+    <color name="ic_launcher_background">#FFFFFFFF</color>
+    <!-- 兼容第三方库（capsule/miuix 示例主题）引用的名称 -->
+    <color name="material_accent">#FF6650A4</color>
+    <color name="miui_accent">#FF6650A4</color>
+    <color name="canvas">#FFF7F7F7</color>
+</resources>

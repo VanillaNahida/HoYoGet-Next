@@ -1,0 +1,14 @@
+<resources>
+    <style name="PlatformBase" parent="@android:style/Theme.Material.Light.NoActionBar"/>
+    <style name="AppTheme" parent="PlatformBase">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">@color/material_accent</item>
+        <item name="android:windowBackground">@color/canvas</item>
+        <item name="android:statusBarColor">@color/canvas</item>
+        <item name="android:windowLightStatusBar">@bool/light_status</item>
+        <item name="android:navigationBarColor">#222C2A</item>
+    </style>
+    <style name="MiuiStyle" parent="AppTheme">
+        <item name="android:colorAccent">@color/miui_accent</item>
+    </style>
+</resources>

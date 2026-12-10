@@ -1,0 +1,304 @@
+package com.vanillanahida.hoyogetnext.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
+import com.vanillanahida.hoyogetnext.net.BackendApi
+import com.vanillanahida.hoyogetnext.ui.components.LinkResultDialog
+import com.vanillanahida.hoyogetnext.ui.components.copyToClipboard
+import com.vanillanahida.hoyogetnext.ui.components.ActionRow
+import com.vanillanahida.hoyogetnext.ui.theme.LocalAccent
+import com.vanillanahida.hoyogetnext.vm.AppViewModel
+import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TopAppBar
+import top.yukonga.miuix.kmp.extra.SuperBottomSheet
+import top.yukonga.miuix.kmp.extra.SuperDialog
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.icons.useful.*
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+@Composable
+fun HomeScreen(
+    vm: AppViewModel,
+    onOpenSettings: () -> Unit,
+    onOpenWeb: (String, String) -> Unit,
+    onOpenCloud: (String, String) -> Unit,
+) {
+    val context = LocalContext.current
+    val settings = vm.userSettings
+    val defaultPage by settings.defaultPage.collectAsStateWithLifecycle()
+    val showUrl by settings.showUrl.collectAsStateWithLifecycle()
+    val jumpToWx by settings.jumpToWx.collectAsStateWithLifecycle()
+    val showDonate by settings.showDonateTip.collectAsStateWithLifecycle()
+    val getUrlCount by settings.getUrlCount.collectAsStateWithLifecycle()
+    val starPromptShown by settings.starPromptShown.collectAsStateWithLifecycle()
+    val link by vm.linkResult.collectAsStateWithLifecycle()
+    val announcements by vm.announcements.collectAsStateWithLifecycle()
+    val users by vm.users.collectAsStateWithLifecycle()
+    val selectedMid by vm.selectedMid.collectAsStateWithLifecycle()
+
+    val currentUser = users.firstOrNull { it.mid == selectedMid }
+    val greeting = remember(currentUser?.nickname, currentUser?.mid) {
+        val name = currentUser?.nickname.orEmpty()
+        if (currentUser != null && name.isNotBlank() && !name.startsWith("[")) {
+            val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+            val period = when {
+                hour in 5..10 -> "早上好"
+                hour in 11..12 -> "中午好"
+                hour in 13..17 -> "下午好"
+                else -> "晚上好"
+            }
+            "$period，$name"
+        } else {
+            "HoYoGet Next"
+        }
+    }
+
+    val pagerState = rememberPagerState(initialPage = defaultPage.coerceIn(0, 2)) { 3 }
+    val scope = rememberCoroutineScope()
+    val showMore = remember { mutableStateOf(false) }
+    val showSponsor = remember { mutableStateOf(false) }
+    // 累计获取到第 5 条链接时弹一次 Star 提示（关闭开关后不再弹）
+    androidx.compose.runtime.LaunchedEffect(getUrlCount, showDonate, starPromptShown) {
+        if (showDonate && !starPromptShown && getUrlCount >= 5) {
+            settings.setStarPromptShown(true)
+            showSponsor.value = true
+        }
+    }
+    val showAnnouncements = remember { mutableStateOf(false) }
+
+    val tabs = listOf("账号登录获取", "ADB 获取", "云游戏获取")
+    val subtitles = listOf("原神 | 绝区零", "全部米游", "原神 | 崩铁")
+
+    Scaffold(
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        topBar = {
+            TopAppBar(
+                color = androidx.compose.ui.graphics.Color.Transparent,
+                title = greeting,
+                actions = {
+                    IconButton(onClick = onOpenSettings) {
+                        Icon(MiuixIcons.Useful.Settings, contentDescription = "设置", modifier = Modifier.size(22.dp))
+                    }
+                    IconButton(onClick = { showMore.value = true }) {
+                        Icon(MiuixIcons.Useful.More, contentDescription = "更多", modifier = Modifier.size(22.dp))
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                tabs.forEachIndexed { index, label ->
+                    ModeCard(
+                        label = label,
+                        subtitle = subtitles[index],
+                        selected = pagerState.currentPage == index,
+                        modifier = Modifier.weight(1f),
+                        onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
+                    )
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(0.dp),
+                pageSpacing = 0.dp,
+            ) { page ->
+                when (page) {
+                    0 -> AccountModeScreen(vm, onOpenWeb)
+                    1 -> AdbModeScreen(vm, onOpenWeb)
+                    else -> CloudModeScreen(vm, onOpenCloud)
+                }
+            }
+        }
+    }
+
+    SuperBottomSheet(show = showMore, title = "更多", onDismissRequest = { showMore.value = false }, backgroundColor = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surface) {
+        Column(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
+            MoreItem("公告与消息") {
+                showMore.value = false
+                vm.loadAnnouncements()
+                showAnnouncements.value = true
+            }
+            MoreItem("关于 HoYoGet Next") {
+                showMore.value = false
+                context.startActivity(android.content.Intent(context, com.vanillanahida.hoyogetnext.ui.about.AboutActivity::class.java))
+            }
+            MoreItem("帮助与反馈") {
+                showMore.value = false
+                onOpenWeb(BackendApi.TROUBLESHOOT_URL, "帮助")
+            }
+            MoreItem("设置") {
+                showMore.value = false
+                onOpenSettings()
+            }
+            MoreItem("给我们点个 Star") {
+                showMore.value = false
+                showSponsor.value = true
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+    }
+
+    SuperDialog(
+        backgroundColor = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surface,
+        show = showSponsor,
+        title = "支持我们",
+        summary = "如果这个项目帮到了你，欢迎在 GitHub 点个 Star。",
+        onDismissRequest = { showSponsor.value = false },
+    ) {
+        Column {
+            Text(
+                text = "HoYoGet Next 已经为你获取 $getUrlCount 条链接啦！\n如果它帮到了你，欢迎在 GitHub 点个 Star 支持开源。",
+                style = MiuixTheme.textStyles.footnote1,
+            )
+            Spacer(Modifier.height(12.dp))
+            ActionRow(
+                primary = "去点 Star",
+                onPrimary = {
+                    showSponsor.value = false
+                    onOpenWeb(BackendApi.GITHUB_REPO, "GitHub")
+                },
+                secondary = "关闭",
+                onSecondary = { showSponsor.value = false },
+            )
+        }
+    }
+
+    SuperBottomSheet(
+        backgroundColor = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surface,
+        show = showAnnouncements,
+        title = "公告与消息",
+        onDismissRequest = { showAnnouncements.value = false },
+    ) {
+        Column(Modifier.padding(horizontal = 8.dp, vertical = 4.dp).height(320.dp)) {
+            if (announcements.isEmpty()) {
+                Text(
+                    "这里暂时空空如也\n去其他地方看看吧",
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    modifier = Modifier.padding(16.dp),
+                )
+            } else {
+                androidx.compose.foundation.lazy.LazyColumn {
+                    items(announcements.size) { i ->
+                        val a = announcements[i]
+                        BasicComponent(
+                            title = a.title,
+                            summary = a.content.take(80),
+                            insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    LinkResultDialog(
+        url = link?.url,
+        showUrl = showUrl,
+        showJump = jumpToWx && link != null,
+        gameHint = link?.gameHint.orEmpty(),
+        sourceLabel = link?.source?.label.orEmpty(),
+        onCopy = {
+            link?.let {
+                context.copyToClipboard(it.url)
+                vm.toast("已复制到剪贴板")
+            }
+        },
+        onJump = {
+            if (!com.vanillanahida.hoyogetnext.core.WeChat.isInstalled(context)) {
+                vm.toast("未安装微信")
+            } else {
+                val target = settings.jumpTarget.value
+                if (!com.vanillanahida.hoyogetnext.core.WeChat.open(context, target)) {
+                    vm.toast("无法打开微信")
+                }
+            }
+        },
+        onDismiss = { vm.clearLink() },
+    )
+}
+
+@Composable
+fun ModeCard(
+    label: String,
+    subtitle: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val accent = LocalAccent.current
+    Card(
+        modifier = modifier,
+        onClick = onClick,
+        colors = if (selected) {
+            CardDefaults.defaultColors(
+                color = MiuixTheme.colorScheme.primary.copy(alpha = 0.16f),
+                contentColor = MiuixTheme.colorScheme.onSurface,
+            )
+        } else CardDefaults.defaultColors(),
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(vertical = 10.dp, horizontal = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                label,
+                style = MiuixTheme.textStyles.footnote1,
+                color = if (selected) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+            )
+            Text(
+                subtitle,
+                style = MiuixTheme.textStyles.footnote2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+private fun MoreItem(title: String, onClick: () -> Unit) {
+    BasicComponent(
+        title = title,
+        onClick = onClick,
+        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+    )
+}
