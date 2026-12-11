@@ -37,11 +37,11 @@ import androidx.compose.ui.unit.dp
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.extra.SuperDialog
+import com.vanillanahida.hoyogetnext.ui.components.style.BasicComponent
+import com.vanillanahida.hoyogetnext.ui.components.style.Card
+import com.vanillanahida.hoyogetnext.ui.components.style.Text
+import com.vanillanahida.hoyogetnext.ui.components.style.TextButton
+import com.vanillanahida.hoyogetnext.ui.components.style.SuperDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
@@ -97,8 +97,8 @@ fun SettingRow(
 
 /** 卡片统一配色：容器透明度由设置里的「卡片透明度」决定。 */
 @Composable
-fun appCardColors(): top.yukonga.miuix.kmp.basic.CardColors =
-    top.yukonga.miuix.kmp.basic.CardDefaults.defaultColors(
+fun appCardColors(): com.vanillanahida.hoyogetnext.ui.components.style.CardColors =
+    com.vanillanahida.hoyogetnext.ui.components.style.CardDefaults.defaultColors(
         top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surfaceContainer.copy(
             alpha = com.vanillanahida.hoyogetnext.ui.theme.LocalCardAlpha.current,
         ),

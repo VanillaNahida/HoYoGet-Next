@@ -13,7 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.vanillanahida.hoyogetnext.net.PassportApi
-import top.yukonga.miuix.kmp.extra.SuperDialog
+import com.vanillanahida.hoyogetnext.ui.components.style.SuperDialog
 
 /**
  * 极验 v4 人机验证：加载 assets/gt4 页面，把 getValidate() 的 JSON 回传给 Kotlin。

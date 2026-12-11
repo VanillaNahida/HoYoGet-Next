@@ -45,20 +45,20 @@ import com.vanillanahida.hoyogetnext.ui.theme.LocalAccent
 import com.vanillanahida.hoyogetnext.ui.theme.ThemeMode
 import com.vanillanahida.hoyogetnext.ui.util.BackgroundImage
 import com.vanillanahida.hoyogetnext.vm.AppViewModel
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.Slider
-import top.yukonga.miuix.kmp.basic.Switch
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.basic.TopAppBar
-import top.yukonga.miuix.kmp.extra.SuperBottomSheet
-import top.yukonga.miuix.kmp.extra.SuperDialog
-import top.yukonga.miuix.kmp.extra.SuperDropdown
+import com.vanillanahida.hoyogetnext.ui.components.style.BasicComponent
+import com.vanillanahida.hoyogetnext.ui.components.style.Button
+import com.vanillanahida.hoyogetnext.ui.components.style.Card
+import com.vanillanahida.hoyogetnext.ui.components.style.Icon
+import com.vanillanahida.hoyogetnext.ui.components.style.IconButton
+import com.vanillanahida.hoyogetnext.ui.components.style.Scaffold
+import com.vanillanahida.hoyogetnext.ui.components.style.Slider
+import com.vanillanahida.hoyogetnext.ui.components.style.Switch
+import com.vanillanahida.hoyogetnext.ui.components.style.Text
+import com.vanillanahida.hoyogetnext.ui.components.style.TextField
+import com.vanillanahida.hoyogetnext.ui.components.style.TopAppBar
+import com.vanillanahida.hoyogetnext.ui.components.style.SuperBottomSheet
+import com.vanillanahida.hoyogetnext.ui.components.style.SuperDialog
+import com.vanillanahida.hoyogetnext.ui.components.style.SuperDropdown
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.icons.useful.Back
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -68,7 +68,10 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val s = vm.userSettings
+    val interfaceStyle by s.interfaceStyle.collectAsStateWithLifecycle()
     val theme by s.theme.collectAsStateWithLifecycle()
+    val bgVersion by s.bgImageVersion.collectAsStateWithLifecycle()
+    val hasBackgroundImage = remember(context, bgVersion, theme) { BackgroundImage.hasImage(context) }
     val accentValue by s.accentColor.collectAsStateWithLifecycle()
     val accentSource by s.accentSource.collectAsStateWithLifecycle()
     val accentMode by s.accentColorMode.collectAsStateWithLifecycle()
@@ -129,13 +132,25 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit) {
             Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp), colors = com.vanillanahida.hoyogetnext.ui.components.appCardColors()) {
                 Column {
                     SuperDropdown(
+                        items = com.vanillanahida.hoyogetnext.ui.theme.InterfaceStyle.entries.map { it.label },
+                        selectedIndex = com.vanillanahida.hoyogetnext.ui.theme.InterfaceStyle.of(interfaceStyle).ordinal,
+                        title = "界面风格",
+                        summary = "立即切换并自动保存",
+                        onSelectedIndexChange = { s.setInterfaceStyle(com.vanillanahida.hoyogetnext.ui.theme.InterfaceStyle.entries[it].value) },
+                    )
+                    com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
+                    SuperDropdown(
                         items = ThemeMode.entries.map { it.label },
                         selectedIndex = theme.coerceIn(0, 3),
                         title = "外观",
-                        summary = "当前为「" + ThemeMode.of(theme).label + "」",
-                        onSelectedIndexChange = { s.setTheme(it) },
+                        summary = "当前为「" + ThemeMode.of(theme).label + "」" +
+                            if (hasBackgroundImage) "" else " · 请先选择背景图片",
+                        disabledIndices = if (hasBackgroundImage) emptySet() else setOf(ThemeMode.Background.ordinal),
+                        onSelectedIndexChange = {
+                            if (it != ThemeMode.Background.ordinal || BackgroundImage.hasImage(context)) s.setTheme(it)
+                        },
                     )
-                    top.yukonga.miuix.kmp.basic.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
+                    com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
                     SettingRow(
                         title = "选择图片",
                         summary = if (theme == 3) "当前使用自定义背景图片" else "选择后自动切换到「跟随背景图片」",
@@ -143,7 +158,7 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit) {
                             pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                         },
                     )
-                    top.yukonga.miuix.kmp.basic.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
+                    com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
                     SettingRow(
                         title = "主题色",
                         summary = when (accentSource) {
@@ -154,7 +169,7 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit) {
                         onClick = { showColor = true },
                         right = { Box(Modifier.size(22.dp).clip(CircleShape).background(MiuixTheme.colorScheme.primary)) },
                     )
-                    top.yukonga.miuix.kmp.basic.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
+                    com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
                     Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text(
@@ -185,19 +200,19 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit) {
                         summary = "获取成功后，在弹窗中显示结果，无法自动复制到剪贴板的用户可开启，便于手动复制。",
                         right = { Switch(checked = showUrl, onCheckedChange = { s.setShowUrl(it) }) },
                     )
-                    top.yukonga.miuix.kmp.basic.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
+                    com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
                     SettingRow(
                         title = "显示跳转按钮",
                         summary = "获取成功后，在弹窗中显示跳转按钮，点击后可快速跳转至微信或小程序。具体跳转目标可在下方设置。",
                         right = { Switch(checked = jump, onCheckedChange = { s.setJumpToWx(it) }) },
                     )
-                    top.yukonga.miuix.kmp.basic.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
+                    com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
                     SettingRow(
                         title = "设置跳转目标",
                         summary = "设置在获取成功的弹窗中点击跳转按钮，会跳转到哪里。",
                         onClick = { showJumpTarget = true },
                     )
-                    top.yukonga.miuix.kmp.basic.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
+                    com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
                     SuperDropdown(
                         items = listOf("账号登录获取", "ADB 获取", "云游戏获取"),
                         selectedIndex = defaultPage.coerceIn(0, 2),
@@ -205,7 +220,7 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit) {
                         summary = "开启应用时的初始页面，当前为「" + listOf("账号登录获取", "ADB 获取", "云游戏获取")[defaultPage.coerceIn(0, 2)] + "」",
                         onSelectedIndexChange = { s.setDefaultPage(it) },
                     )
-                    top.yukonga.miuix.kmp.basic.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
+                    com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
                     SettingRow(
                         title = "显示星标提示",
                         summary = "累计获取链接达到一定次数后，在结果窗口中提示给项目点个 Star；关闭后不再显示。",
@@ -224,7 +239,7 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit) {
                         summary = if (adbMethod == 1) "Root（su）" else "Shizuku / Stellar",
                         onSelectedIndexChange = { s.setAdbExecMethod(it) },
                     )
-                    top.yukonga.miuix.kmp.basic.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
+                    com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
                     SettingRow(
                         title = "兼容模式",
                         summary = "若使用ADB获取模式，无法正常获取到链接，可开启此选项。",
@@ -243,7 +258,7 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit) {
                         summary = "清除所有WebView的Cookies，这将使你从绝大多数网页退出登录。用户Cookies的导出不受此影响。",
                         onClick = { showClearCookies.value = true },
                     )
-                    top.yukonga.miuix.kmp.basic.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
+                    com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
                     SettingRow(
                         title = "清理缓存",
                         summary = cacheSizeText,
@@ -255,7 +270,7 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit) {
                             Toast.makeText(context, "缓存已清理", Toast.LENGTH_SHORT).show()
                         },
                     )
-                    top.yukonga.miuix.kmp.basic.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
+                    com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
                     SettingRow(
                         title = "重置应用",
                         summary = "删除一切用户数据，并将应用恢复到初始状态，重置完成后，应用将重新启动。",
@@ -270,22 +285,22 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit) {
                     SettingRow(title = "关于", onClick = {
                         context.startActivity(android.content.Intent(context, com.vanillanahida.hoyogetnext.ui.about.AboutActivity::class.java))
                     })
-                    top.yukonga.miuix.kmp.basic.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
+                    com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
                     SettingRow(title = "检查更新", summary = "当前版本 " + BuildConfig.VERSION_NAME, onClick = {
                         Toast.makeText(context, "这里暂时空空如也\n去其他地方看看吧", Toast.LENGTH_SHORT).show()
                     })
-                    top.yukonga.miuix.kmp.basic.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
+                    com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
                     SettingRow(title = "公告与消息", onClick = {
                         vm.loadAnnouncements()
                         vm.toast("正在获取公告与消息……")
                     })
-                    top.yukonga.miuix.kmp.basic.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
+                    com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
                     SettingRow(title = "使用自定义页面", summary = "输入 URL 后在内置浏览器中打开", onClick = { showCustomUrl = true })
-                    top.yukonga.miuix.kmp.basic.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
+                    com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
                     SettingRow(title = "帮助与反馈", onClick = { vm.openWeb(BackendApi.TROUBLESHOOT_URL, "帮助") })
-                    top.yukonga.miuix.kmp.basic.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
+                    com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
                     SettingRow(title = "用户协议与隐私政策", onClick = { vm.openWeb(BackendApi.AGREEMENT_URL, "用户协议") })
-                    top.yukonga.miuix.kmp.basic.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
+                    com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
                     SettingRow(title = "给我们点个Star支持我们的开源软件", onClick = {
                         runCatching {
                             context.startActivity(
@@ -402,7 +417,7 @@ private fun ResetDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
         },
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.buttonColorsPrimary(), onClick = onConfirm, modifier = Modifier.weight(1f)) {
+            Button(colors = com.vanillanahida.hoyogetnext.ui.components.style.ButtonDefaults.buttonColorsPrimary(), onClick = onConfirm, modifier = Modifier.weight(1f)) {
                 Text("确定", style = MiuixTheme.textStyles.button)
             }
             TextButton("取消", onClick = {
@@ -430,7 +445,7 @@ private fun CustomUrlDialog(onDismiss: () -> Unit, onOpen: (String) -> Unit) {
         Column {
             TextField(value = url, onValueChange = { url = it }, label = "输入 URL")
             Spacer(Modifier.height(10.dp))
-            Button(colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.buttonColorsPrimary(), onClick = {
+            Button(colors = com.vanillanahida.hoyogetnext.ui.components.style.ButtonDefaults.buttonColorsPrimary(), onClick = {
                 if (url.startsWith("http://") || url.startsWith("https://")) {
                     show.value = false
                     onDismiss()
@@ -537,7 +552,7 @@ private fun ColorPickerDialog(
                 }
             }
             Spacer(Modifier.height(6.dp))
-            top.yukonga.miuix.kmp.basic.HorizontalDivider()
+            com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider()
             Spacer(Modifier.height(10.dp))
             Text("预设颜色", style = MiuixTheme.textStyles.body1)
             AccentColor.entries.chunked(4).forEach { row ->
@@ -560,7 +575,7 @@ private fun ColorPickerDialog(
                 }
             }
             Spacer(Modifier.height(10.dp))
-            top.yukonga.miuix.kmp.basic.HorizontalDivider()
+            com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider()
             Spacer(Modifier.height(10.dp))
             Text("自定义颜色", style = MiuixTheme.textStyles.body1)
             listOf("R" to r, "G" to g, "B" to b).forEach { (label, value) ->
@@ -585,7 +600,7 @@ private fun ColorPickerDialog(
                 Spacer(Modifier.width(12.dp))
                 Text(String.format("#%02X%02X%02X", (r * 255).toInt(), (g * 255).toInt(), (b * 255).toInt()), style = MiuixTheme.textStyles.footnote1)
                 Spacer(Modifier.weight(1f))
-                top.yukonga.miuix.kmp.basic.TextButton(text = "使用此颜色", onClick = {
+                com.vanillanahida.hoyogetnext.ui.components.style.TextButton(text = "使用此颜色", onClick = {
                     onPick(
                         (0xFFL shl 24) or
                             ((r * 255).toInt().toLong() shl 16) or
@@ -605,7 +620,7 @@ private fun ColorPickerDialog(
 
 @Composable
 private fun TextButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    top.yukonga.miuix.kmp.basic.TextButton(text = text, onClick = onClick, modifier = modifier)
+    com.vanillanahida.hoyogetnext.ui.components.style.TextButton(text = text, onClick = onClick, modifier = modifier)
 }
 @Composable
 private fun ClearCookiesDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
@@ -622,7 +637,7 @@ private fun ClearCookiesDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Button(
-                colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.buttonColorsPrimary(),
+                colors = com.vanillanahida.hoyogetnext.ui.components.style.ButtonDefaults.buttonColorsPrimary(),
                 onClick = {
                     show.value = false
                     onConfirm()

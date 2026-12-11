@@ -50,6 +50,7 @@ object PrefKeys {
     val ignoreAppver = PrefKey("ignoreAppver", 2004001)
     val ignoreShizukuver = PrefKey("ignoreShizukuver", 0)
     val ignoreMsgList = PrefKey("ignoreMsgList", "")
+    val interfaceStyle = PrefKey("interfaceStyle", 0)
     val theme = PrefKey("theme", 2)
     val bgImgDark = PrefKey("bgImgDark", true)
     val bgImgColor = PrefKey("bgImgColor", 0L)

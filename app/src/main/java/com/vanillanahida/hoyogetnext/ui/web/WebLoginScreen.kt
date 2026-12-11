@@ -19,11 +19,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.delay
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TopAppBar
+import com.vanillanahida.hoyogetnext.ui.components.style.Icon
+import com.vanillanahida.hoyogetnext.ui.components.style.IconButton
+import com.vanillanahida.hoyogetnext.ui.components.style.Scaffold
+import com.vanillanahida.hoyogetnext.ui.components.style.Text
+import com.vanillanahida.hoyogetnext.ui.components.style.TopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.icons.useful.Back
 

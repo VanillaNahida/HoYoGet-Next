@@ -26,11 +26,11 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.vanillanahida.hoyogetnext.core.GachaLog
 import com.vanillanahida.hoyogetnext.core.GachaLink
 import com.vanillanahida.hoyogetnext.core.LinkSource
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TopAppBar
+import com.vanillanahida.hoyogetnext.ui.components.style.Icon
+import com.vanillanahida.hoyogetnext.ui.components.style.IconButton
+import com.vanillanahida.hoyogetnext.ui.components.style.Scaffold
+import com.vanillanahida.hoyogetnext.ui.components.style.Text
+import com.vanillanahida.hoyogetnext.ui.components.style.TopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.icons.useful.*
 
@@ -104,7 +104,7 @@ fun WebScreen(
             onDismissRequest = { exitConfirm.value = false },
             containerColor = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surface,
             title = {
-                top.yukonga.miuix.kmp.basic.Text(
+                com.vanillanahida.hoyogetnext.ui.components.style.Text(
                     "退出云游戏获取",
                     style = top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles.title3,
                     modifier = Modifier.fillMaxWidth(),
@@ -112,7 +112,7 @@ fun WebScreen(
                 )
             },
             text = {
-                top.yukonga.miuix.kmp.basic.Text(
+                com.vanillanahida.hoyogetnext.ui.components.style.Text(
                     "退出后，若要再次进入游戏，需要重新排队。\n确定要退出吗？",
                     style = top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles.body1,
                 )

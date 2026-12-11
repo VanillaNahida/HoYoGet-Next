@@ -31,12 +31,12 @@ import com.vanillanahida.hoyogetnext.ui.components.copyToClipboard
 import com.vanillanahida.hoyogetnext.ui.components.NetImage
 import com.vanillanahida.hoyogetnext.ui.theme.LocalAccent
 import com.vanillanahida.hoyogetnext.vm.AppViewModel
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
+import com.vanillanahida.hoyogetnext.ui.components.style.BasicComponent
+import com.vanillanahida.hoyogetnext.ui.components.style.Button
+import com.vanillanahida.hoyogetnext.ui.components.style.Card
+import com.vanillanahida.hoyogetnext.ui.components.style.CardDefaults
+import com.vanillanahida.hoyogetnext.ui.components.style.Text
+import com.vanillanahida.hoyogetnext.ui.components.style.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -72,7 +72,7 @@ fun AccountModeScreen(vm: AppViewModel, onOpenWeb: (String, String) -> Unit) {
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
                     Spacer(Modifier.height(14.dp))
-                    Button(colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.buttonColorsPrimary(), onClick = { showLoginSheet = true }, modifier = Modifier.fillMaxWidth()) {
+                    Button(colors = com.vanillanahida.hoyogetnext.ui.components.style.ButtonDefaults.buttonColorsPrimary(), onClick = { showLoginSheet = true }, modifier = Modifier.fillMaxWidth()) {
                         Text("使用米游社账号登录", style = MiuixTheme.textStyles.button)
                     }
                 } else {
@@ -160,11 +160,26 @@ fun AccountModeScreen(vm: AppViewModel, onOpenWeb: (String, String) -> Unit) {
                         roles.forEachIndexed { index, role ->
                             RoleRow(role = role, busy = busy, onClick = { vm.fetchLinkByAccount(role) })
                             if (index != roles.lastIndex) {
-                                top.yukonga.miuix.kmp.basic.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
+                                com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
                             }
                         }
                     }
                 }
+            }
+        }
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = com.vanillanahida.hoyogetnext.ui.components.appCardColors(),
+        ) {
+            Column(Modifier.padding(16.dp)) {
+                Text("提示：", style = MiuixTheme.textStyles.title4, color = MiuixTheme.colorScheme.primary)
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "由于米哈游官方对相关网络请求的限制，无法通过此方法获取星铁的链接，请使用云游戏或ADB方法获取",
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurface,
+                )
             }
         }
 

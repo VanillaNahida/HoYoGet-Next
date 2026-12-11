@@ -16,7 +16,11 @@ object BackgroundImage {
 
     fun file(context: Context): File = File(context.filesDir, NAME)
 
-    fun hasImage(context: Context): Boolean = file(context).let { it.exists() && it.length() > 0 }
+    fun hasImage(context: Context): Boolean = runCatching {
+        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file(context).absolutePath, options)
+        options.outWidth > 0 && options.outHeight > 0
+    }.getOrDefault(false)
 
     fun load(context: Context): Bitmap? = runCatching {
         BitmapFactory.decodeFile(file(context).absolutePath)

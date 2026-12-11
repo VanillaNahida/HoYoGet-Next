@@ -22,12 +22,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vanillanahida.hoyogetnext.core.UserAccount
 import com.vanillanahida.hoyogetnext.ui.components.QrImage
 import com.vanillanahida.hoyogetnext.vm.AppViewModel
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.extra.SuperBottomSheet
-import top.yukonga.miuix.kmp.extra.SuperDialog
+import com.vanillanahida.hoyogetnext.ui.components.style.BasicComponent
+import com.vanillanahida.hoyogetnext.ui.components.style.Text
+import com.vanillanahida.hoyogetnext.ui.components.style.TextButton
+import com.vanillanahida.hoyogetnext.ui.components.style.TextField
+import com.vanillanahida.hoyogetnext.ui.components.style.SuperBottomSheet
+import com.vanillanahida.hoyogetnext.ui.components.style.LoginInputDialog
+import com.vanillanahida.hoyogetnext.ui.components.style.SuperDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 enum class LoginMode(val label: String) {
@@ -104,7 +105,7 @@ fun QrLoginDialog(vm: AppViewModel, onDismiss: () -> Unit) {
             if (url != null) {
                 QrImage(url, size = 210)
             } else {
-                top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator()
+                com.vanillanahida.hoyogetnext.ui.components.style.InfiniteProgressIndicator()
             }
             Spacer(Modifier.height(8.dp))
             Text(
@@ -155,7 +156,7 @@ fun SmsLoginDialog(vm: AppViewModel, onDismiss: () -> Unit) {
         }
     }
 
-    SuperDialog(
+    LoginInputDialog(
         backgroundColor = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surface,
         show = show,
         title = "短信登录",
@@ -168,7 +169,10 @@ fun SmsLoginDialog(vm: AppViewModel, onDismiss: () -> Unit) {
         Column {
             TextField(value = mobile, onValueChange = { mobile = it.filter { c -> c.isDigit() }.take(11) }, label = "手机号", keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Phone))
             Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            ) {
                 TextField(value = code, onValueChange = { code = it.filter { c -> c.isDigit() }.take(6) }, label = "验证码", modifier = Modifier.weight(1f), keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number))
                 TextButton(
                     text = when {
@@ -226,7 +230,7 @@ fun PasswordLoginDialog(vm: AppViewModel, onDismiss: () -> Unit) {
         }
     }
 
-    SuperDialog(
+    LoginInputDialog(
         backgroundColor = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surface,
         show = show,
         title = "密码登录",
@@ -281,7 +285,7 @@ fun CookiesLoginDialog(vm: AppViewModel, onDismiss: () -> Unit) {
     val show = remember { mutableStateOf(true) }
     var cookies by remember { mutableStateOf("") }
 
-    SuperDialog(
+    LoginInputDialog(
         backgroundColor = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surface,
         show = show,
         title = "Cookies登录",
@@ -342,7 +346,12 @@ fun UserManagerSheet(
             onDismiss()
         },
     ) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
+        // The Material sheet owns scrolling; Miuix keeps the existing inner scroll container.
+        val scrollModifier = if (com.vanillanahida.hoyogetnext.ui.theme.LocalInterfaceStyle.current ==
+            com.vanillanahida.hoyogetnext.ui.theme.InterfaceStyle.Miuix) {
+            Modifier.verticalScroll(rememberScrollState())
+        } else Modifier
+        Column(scrollModifier.padding(bottom = 16.dp)) {
             users.forEach { user ->
                 BasicComponent(
                     title = user.nickname,
@@ -396,5 +405,5 @@ fun CookiesExportDialog(user: UserAccount, onDismiss: () -> Unit, onCopy: () -> 
 
 @Composable
 private fun TextButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    top.yukonga.miuix.kmp.basic.TextButton(text = text, onClick = onClick, modifier = modifier)
+    com.vanillanahida.hoyogetnext.ui.components.style.TextButton(text = text, onClick = onClick, modifier = modifier)
 }

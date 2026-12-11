@@ -31,11 +31,11 @@ import com.vanillanahida.hoyogetnext.ui.components.SettingRow
 import com.vanillanahida.hoyogetnext.ui.components.copyToClipboard
 import com.vanillanahida.hoyogetnext.ui.theme.LocalAccent
 import com.vanillanahida.hoyogetnext.vm.AppViewModel
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Switch
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
+import com.vanillanahida.hoyogetnext.ui.components.style.Button
+import com.vanillanahida.hoyogetnext.ui.components.style.Card
+import com.vanillanahida.hoyogetnext.ui.components.style.Switch
+import com.vanillanahida.hoyogetnext.ui.components.style.Text
+import com.vanillanahida.hoyogetnext.ui.components.style.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -75,25 +75,25 @@ fun AdbModeScreen(vm: AppViewModel, onOpenWeb: (String, String) -> Unit) {
                 }
                 Spacer(Modifier.height(14.dp))
                 when {
-                    running -> Button(colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.buttonColorsPrimary(), onClick = {
+                    running -> Button(colors = com.vanillanahida.hoyogetnext.ui.components.style.ButtonDefaults.buttonColorsPrimary(), onClick = {
                         AdbCaptureService.stop(context)
                         CaptureState.running.value = false
                     }, modifier = Modifier.fillMaxWidth()) {
                         Text("停止获取", style = MiuixTheme.textStyles.button)
                     }
-                    method == 1 -> Button(colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.buttonColorsPrimary(), onClick = { startRoot(context, compat == 1) }, modifier = Modifier.fillMaxWidth()) {
+                    method == 1 -> Button(colors = com.vanillanahida.hoyogetnext.ui.components.style.ButtonDefaults.buttonColorsPrimary(), onClick = { startRoot(context, compat == 1) }, modifier = Modifier.fillMaxWidth()) {
                         Text("开始获取", style = MiuixTheme.textStyles.button)
                     }
-                    status == 3 -> Button(colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.buttonColorsPrimary(), onClick = { startShizuku(context, compat == 1) }, modifier = Modifier.fillMaxWidth()) {
+                    status == 3 -> Button(colors = com.vanillanahida.hoyogetnext.ui.components.style.ButtonDefaults.buttonColorsPrimary(), onClick = { startShizuku(context, compat == 1) }, modifier = Modifier.fillMaxWidth()) {
                         Text("开始获取", style = MiuixTheme.textStyles.button)
                     }
-                    status == 2 -> Button(colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.buttonColorsPrimary(), onClick = { Shell.requestPermission() }, modifier = Modifier.fillMaxWidth()) {
+                    status == 2 -> Button(colors = com.vanillanahida.hoyogetnext.ui.components.style.ButtonDefaults.buttonColorsPrimary(), onClick = { Shell.requestPermission() }, modifier = Modifier.fillMaxWidth()) {
                         Text("授权", style = MiuixTheme.textStyles.button)
                     }
-                    status == 1 -> Button(colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.buttonColorsPrimary(), onClick = { openManager(context, pm, manager) }, modifier = Modifier.fillMaxWidth()) {
+                    status == 1 -> Button(colors = com.vanillanahida.hoyogetnext.ui.components.style.ButtonDefaults.buttonColorsPrimary(), onClick = { openManager(context, pm, manager) }, modifier = Modifier.fillMaxWidth()) {
                         Text("前往 $manager", style = MiuixTheme.textStyles.button)
                     }
-                    else -> Button(colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.buttonColorsPrimary(), onClick = {
+                    else -> Button(colors = com.vanillanahida.hoyogetnext.ui.components.style.ButtonDefaults.buttonColorsPrimary(), onClick = {
                         onOpenWeb(BackendApi.SHIZUKU_DOWNLOAD, "下载 $manager")
                     }, modifier = Modifier.fillMaxWidth()) {
                         Text("下载 $manager", style = MiuixTheme.textStyles.button)
@@ -145,7 +145,7 @@ fun AdbModeScreen(vm: AppViewModel, onOpenWeb: (String, String) -> Unit) {
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     )
                     Spacer(Modifier.height(10.dp))
-                    Button(colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.buttonColorsPrimary(), onClick = {
+                    Button(colors = com.vanillanahida.hoyogetnext.ui.components.style.ButtonDefaults.buttonColorsPrimary(), onClick = {
                         context.copyToClipboard(link!!)
                         vm.toast("已复制到剪贴板")
                     }, modifier = Modifier.fillMaxWidth()) {

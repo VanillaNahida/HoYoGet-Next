@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.vanillanahida.hoyogetnext.net.Http
-import top.yukonga.miuix.kmp.basic.Text
+import com.vanillanahida.hoyogetnext.ui.components.style.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 进程内头像缓存：切换页面不再重复下载，App 重启后自动清空（下次启动重新拉取）。 */

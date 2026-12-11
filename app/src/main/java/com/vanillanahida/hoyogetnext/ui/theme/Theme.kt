@@ -47,6 +47,16 @@ enum class ThemeMode(val label: String) {
     }
 }
 
+enum class InterfaceStyle(val value: Int, val label: String) {
+    Miuix(0, "Miuix"), Material3(1, "Material Design 3");
+
+    companion object {
+        fun of(value: Int): InterfaceStyle = entries.firstOrNull { it.value == value } ?: Miuix
+    }
+}
+
+val LocalInterfaceStyle = staticCompositionLocalOf { InterfaceStyle.Miuix }
+
 val LocalAccent = staticCompositionLocalOf { AccentColor.Purple }
 val LocalCardAlpha = staticCompositionLocalOf { 0.2f }
 
@@ -62,6 +72,7 @@ private fun Color.forDarkSurface(): Color = if (luminance() < 0.35f) {
 @Composable
 fun HoYoGetTheme(
     mode: ThemeMode,
+    interfaceStyle: InterfaceStyle = InterfaceStyle.Miuix,
     accent: AccentColor,
     cardAlpha: Float,
     darkOverride: Boolean? = null,
@@ -105,7 +116,37 @@ fun HoYoGetTheme(
             secondaryContainerVariant = defaults.secondaryContainerVariant,
         )
     }
-    CompositionLocalProvider(LocalAccent provides accent, LocalCardAlpha provides card) {
-        MiuixTheme(colors = colors, content = content)
+    val primary = if (dark) base.forDarkSurface() else base
+    val materialColors = (if (dark) androidx.compose.material3.darkColorScheme()
+        else androidx.compose.material3.lightColorScheme()).copy(
+        primary = primary,
+        onPrimary = if (primary.luminance() > 0.179f) Color.Black else Color.White,
+        primaryContainer = primary.copy(alpha = 1f).let {
+            androidx.compose.ui.graphics.lerp(if (dark) Color.Black else Color.White, it, 0.25f)
+        },
+        onPrimaryContainer = if (dark) Color.White else Color.Black,
+    )
+    // Existing custom layouts also read Miuix semantic colors.
+    val compatibleColors = if (interfaceStyle == InterfaceStyle.Material3) colors.copy(
+        primary = materialColors.primary,
+        onPrimary = materialColors.onPrimary,
+        background = materialColors.background,
+        onBackground = materialColors.onBackground,
+        surface = materialColors.surface,
+        onSurface = materialColors.onSurface,
+        surfaceContainer = materialColors.surfaceContainer,
+        surfaceContainerHigh = materialColors.surfaceContainerHigh,
+        surfaceContainerHighest = materialColors.surfaceContainerHighest,
+        onSurfaceVariantSummary = materialColors.onSurfaceVariant,
+        error = materialColors.error,
+    ) else colors
+    CompositionLocalProvider(
+        LocalAccent provides accent,
+        LocalCardAlpha provides card,
+        LocalInterfaceStyle provides interfaceStyle,
+    ) {
+        androidx.compose.material3.MaterialTheme(colorScheme = materialColors) {
+            MiuixTheme(colors = compatibleColors, content = content)
+        }
     }
 }

@@ -47,6 +47,7 @@ sealed interface Route {
 @Composable
 fun AppRoot(vm: AppViewModel) {
     val settings = vm.userSettings
+    val interfaceStyle by settings.interfaceStyle.collectAsStateWithLifecycle()
     val theme by settings.theme.collectAsStateWithLifecycle()
     val accent by settings.accentColor.collectAsStateWithLifecycle()
     val alphaNormal by settings.cardAlphaNormal.collectAsStateWithLifecycle()
@@ -87,8 +88,7 @@ fun AppRoot(vm: AppViewModel) {
     val bgDark by settings.bgImgDark.collectAsStateWithLifecycle()
     val bgColor by settings.bgImgColor.collectAsStateWithLifecycle()
     val bgVersion by settings.bgImageVersion.collectAsStateWithLifecycle()
-    val themeMode = com.vanillanahida.hoyogetnext.ui.theme.ThemeMode.of(theme)
-    val effectiveAlpha = if (theme == 3) 1f - alphaBg else 1f - alphaNormal
+    val requestedThemeMode = com.vanillanahida.hoyogetnext.ui.theme.ThemeMode.of(theme)
     val accentSource by settings.accentSource.collectAsStateWithLifecycle()
     val accentOverride = when (accentSource) {
         // 0 = 应用内背景图取色（默认）
@@ -98,11 +98,18 @@ fun AppRoot(vm: AppViewModel) {
         else -> null
     }
     val bgBitmap = remember(bgVersion, theme) {
-        if (themeMode == com.vanillanahida.hoyogetnext.ui.theme.ThemeMode.Background) {
+        if (requestedThemeMode == com.vanillanahida.hoyogetnext.ui.theme.ThemeMode.Background) {
             com.vanillanahida.hoyogetnext.ui.util.BackgroundImage.load(context)
         } else null
     }
+    val missingBackground = requestedThemeMode == com.vanillanahida.hoyogetnext.ui.theme.ThemeMode.Background && bgBitmap == null
+    val themeMode = if (missingBackground) com.vanillanahida.hoyogetnext.ui.theme.ThemeMode.System else requestedThemeMode
+    val effectiveAlpha = if (themeMode == com.vanillanahida.hoyogetnext.ui.theme.ThemeMode.Background) 1f - alphaBg else 1f - alphaNormal
+    LaunchedEffect(theme, bgVersion, missingBackground) {
+        if (missingBackground) settings.setTheme(com.vanillanahida.hoyogetnext.ui.theme.ThemeMode.System.ordinal)
+    }
     HoYoGetTheme(
+        interfaceStyle = com.vanillanahida.hoyogetnext.ui.theme.InterfaceStyle.of(interfaceStyle),
         mode = themeMode,
         accent = com.vanillanahida.hoyogetnext.ui.theme.AccentColor.of(accent),
         cardAlpha = effectiveAlpha,
@@ -110,7 +117,9 @@ fun AppRoot(vm: AppViewModel) {
         accentOverride = accentOverride,
         backgroundImage = themeMode == com.vanillanahida.hoyogetnext.ui.theme.ThemeMode.Background && bgBitmap != null,
     ) {
-        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+        androidx.compose.foundation.layout.Box(
+            Modifier.fillMaxSize().background(top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.background),
+        ) {
             if (bgBitmap != null) {
                 androidx.compose.foundation.Image(
                     bitmap = bgBitmap.asImageBitmap(),
@@ -136,7 +145,7 @@ fun AppRoot(vm: AppViewModel) {
         val agreed by settings.privacyAgreed.collectAsStateWithLifecycle()
         if (!agreed) {
             val showAgree = remember { mutableStateOf(true) }
-            top.yukonga.miuix.kmp.extra.SuperDialog(
+            com.vanillanahida.hoyogetnext.ui.components.style.SuperDialog(
                 backgroundColor = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surface,
                 show = showAgree,
                 title = "用户协议与隐私政策",
@@ -144,19 +153,19 @@ fun AppRoot(vm: AppViewModel) {
                 onDismissRequest = { },
             ) {
                 Column {
-                    top.yukonga.miuix.kmp.basic.Text(
+                    com.vanillanahida.hoyogetnext.ui.components.style.Text(
                         "在使用 HoYoGet Next 前，请阅读并同意《用户协议》与《隐私政策》。\n" +
                             "HoYoGet Next 仅在本机保存账号凭证，不会上传你的链接或账号数据。",
                         style = top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles.footnote2,
                     )
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        top.yukonga.miuix.kmp.basic.TextButton(
+                        com.vanillanahida.hoyogetnext.ui.components.style.TextButton(
                             text = "拒绝并退出",
                             onClick = { android.os.Process.killProcess(android.os.Process.myPid()) },
                             modifier = Modifier.weight(1f),
                         )
-                        top.yukonga.miuix.kmp.basic.TextButton(
+                        com.vanillanahida.hoyogetnext.ui.components.style.TextButton(
                             text = "同意并继续",
                             onClick = { settings.setPrivacyAgreed(true) },
                             modifier = Modifier.weight(1f),
@@ -169,7 +178,7 @@ fun AppRoot(vm: AppViewModel) {
         if (update != null && update!!.versionCode != ignoreVersion) {
             val info = update!!
             val showDialog = remember(info.versionCode) { mutableStateOf(true) }
-            top.yukonga.miuix.kmp.extra.SuperDialog(
+            com.vanillanahida.hoyogetnext.ui.components.style.SuperDialog(
                 backgroundColor = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surface,
                 show = showDialog,
                 title = "发现新版本",
@@ -180,13 +189,13 @@ fun AppRoot(vm: AppViewModel) {
                 },
             ) {
                 Column {
-                    top.yukonga.miuix.kmp.basic.Text(
+                    com.vanillanahida.hoyogetnext.ui.components.style.Text(
                         info.changelog.ifBlank { "修复已知问题并提升稳定性。" },
                         style = top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles.footnote1,
                     )
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        top.yukonga.miuix.kmp.basic.TextButton(
+                        com.vanillanahida.hoyogetnext.ui.components.style.TextButton(
                             text = "下载新版本",
                             onClick = {
                                 showDialog.value = false
@@ -195,7 +204,7 @@ fun AppRoot(vm: AppViewModel) {
                             },
                             modifier = Modifier.weight(1f),
                         )
-                        top.yukonga.miuix.kmp.basic.TextButton(
+                        com.vanillanahida.hoyogetnext.ui.components.style.TextButton(
                             text = "忽略此版本",
                             onClick = {
                                 showDialog.value = false

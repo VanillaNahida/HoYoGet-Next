@@ -45,12 +45,12 @@ import com.vanillanahida.hoyogetnext.ui.components.ConfirmDialog
 import com.vanillanahida.hoyogetnext.ui.theme.AccentColor
 import com.vanillanahida.hoyogetnext.ui.theme.HoYoGetTheme
 import com.vanillanahida.hoyogetnext.ui.theme.ThemeMode
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TopAppBar
+import com.vanillanahida.hoyogetnext.ui.components.style.Card
+import com.vanillanahida.hoyogetnext.ui.components.style.Icon
+import com.vanillanahida.hoyogetnext.ui.components.style.IconButton
+import com.vanillanahida.hoyogetnext.ui.components.style.Scaffold
+import com.vanillanahida.hoyogetnext.ui.components.style.Text
+import com.vanillanahida.hoyogetnext.ui.components.style.TopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.icons.useful.Back
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -62,11 +62,13 @@ class AboutActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val settings = remember { UserSettings(AppGraph.prefs, AppGraph.accounts) }
+            val interfaceStyle by settings.interfaceStyle.collectAsStateWithLifecycle()
             val theme by settings.theme.collectAsStateWithLifecycle()
             val accent by settings.accentColor.collectAsStateWithLifecycle()
             val alphaNormal by settings.cardAlphaNormal.collectAsStateWithLifecycle()
             val alphaBg by settings.cardAlphaBgimg.collectAsStateWithLifecycle()
             HoYoGetTheme(
+                interfaceStyle = com.vanillanahida.hoyogetnext.ui.theme.InterfaceStyle.of(interfaceStyle),
                 mode = ThemeMode.of(theme),
                 accent = AccentColor.of(accent),
                 cardAlpha = if (theme == 3) 1f - alphaBg else 1f - alphaNormal,

@@ -25,12 +25,12 @@ import com.vanillanahida.hoyogetnext.core.Games
 import com.vanillanahida.hoyogetnext.ui.components.copyToClipboard
 import com.vanillanahida.hoyogetnext.ui.theme.LocalAccent
 import com.vanillanahida.hoyogetnext.vm.AppViewModel
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.extra.SuperDialog
+import com.vanillanahida.hoyogetnext.ui.components.style.Button
+import com.vanillanahida.hoyogetnext.ui.components.style.Card
+import com.vanillanahida.hoyogetnext.ui.components.style.CardDefaults
+import com.vanillanahida.hoyogetnext.ui.components.style.Text
+import com.vanillanahida.hoyogetnext.ui.components.style.TextButton
+import com.vanillanahida.hoyogetnext.ui.components.style.SuperDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -78,7 +78,7 @@ fun CloudModeScreen(vm: AppViewModel, onOpenCloud: (String, String) -> Unit) {
                     }
                 }
                 Spacer(Modifier.height(12.dp))
-                Button(colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.buttonColorsPrimary(), onClick = { onOpenCloud(cloud.url, cloud.name) }, modifier = Modifier.fillMaxWidth()) {
+                Button(colors = com.vanillanahida.hoyogetnext.ui.components.style.ButtonDefaults.buttonColorsPrimary(), onClick = { onOpenCloud(cloud.url, cloud.name) }, modifier = Modifier.fillMaxWidth()) {
                     Text("进入" + cloud.name, style = MiuixTheme.textStyles.button)
                 }
                 Spacer(Modifier.height(8.dp))
@@ -119,7 +119,7 @@ fun CloudModeScreen(vm: AppViewModel, onOpenCloud: (String, String) -> Unit) {
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     )
                     Spacer(Modifier.height(10.dp))
-                    Button(colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.buttonColorsPrimary(), onClick = {
+                    Button(colors = com.vanillanahida.hoyogetnext.ui.components.style.ButtonDefaults.buttonColorsPrimary(), onClick = {
                         context.copyToClipboard(link!!.url)
                         vm.toast("已复制到剪贴板")
                     }, modifier = Modifier.fillMaxWidth()) {
@@ -151,7 +151,7 @@ fun CloudModeScreen(vm: AppViewModel, onOpenCloud: (String, String) -> Unit) {
         onDismissRequest = { showExit.value = false },
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.buttonColorsPrimary(), onClick = {
+            Button(colors = com.vanillanahida.hoyogetnext.ui.components.style.ButtonDefaults.buttonColorsPrimary(), onClick = {
                 showExit.value = false
                 vm.toast("已退出云游戏获取")
             }, modifier = Modifier.weight(1f)) {

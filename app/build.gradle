@@ -73,7 +73,8 @@ android {
 dependencies {
     implementation compose.runtime
     implementation compose.foundation
-    implementation compose.material3
+    def material3_version = "1.4.0"
+    implementation "androidx.compose.material3:material3:$material3_version"
     implementation compose.ui
     implementation compose.animation
 
