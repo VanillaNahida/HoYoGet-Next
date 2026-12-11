@@ -6,7 +6,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.net.Uri
 import java.io.File
-import java.io.FileOutputStream
+import android.util.AtomicFile
 import kotlin.math.max
 import kotlin.math.min
 
@@ -29,13 +29,24 @@ object BackgroundImage {
     class Result(val dark: Boolean, val color: Long)
 
     fun save(context: Context, uri: Uri): Result? = runCatching {
-        val input = context.contentResolver.openInputStream(uri) ?: return null
-        val bitmap = BitmapFactory.decodeStream(input) ?: return null
-        input.close()
-        FileOutputStream(file(context)).use { out ->
-            bitmap.compress(Bitmap.CompressFormat.JPEG, 100, out)
+        val bitmap = context.contentResolver.openInputStream(uri)?.use {
+            BitmapFactory.decodeStream(it)
+        } ?: return null
+        try {
+            val result = analyze(bitmap)
+            val target = AtomicFile(file(context))
+            val out = target.startWrite()
+            try {
+                check(bitmap.compress(Bitmap.CompressFormat.JPEG, 95, out))
+                target.finishWrite(out)
+            } catch (error: Exception) {
+                target.failWrite(out)
+                throw error
+            }
+            result
+        } finally {
+            bitmap.recycle()
         }
-        analyze(bitmap)
     }.getOrNull()
 
     /** 缩略图平均亮度 < 0.45 判为暗图；主色按明暗做 HSL 明度修正（简化为提亮/压暗）。 */
@@ -56,6 +67,7 @@ object BackgroundImage {
                 count++
             }
         }
+        if (small !== source) small.recycle()
         if (count == 0) return Result(false, 0xFF6650A4)
         val rr = (r / count).toInt()
         val gg = (g / count).toInt()

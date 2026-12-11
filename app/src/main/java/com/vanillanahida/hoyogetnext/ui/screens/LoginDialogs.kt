@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -212,6 +213,7 @@ fun PasswordLoginDialog(vm: AppViewModel, onDismiss: () -> Unit) {
     val show = remember { mutableStateOf(true) }
     var account by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var passwordVisible by remember { mutableStateOf(false) }
     var submitting by remember { mutableStateOf(false) }
     var cool by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val aigis by vm.aigisChallenge.collectAsStateWithLifecycle()
@@ -247,7 +249,16 @@ fun PasswordLoginDialog(vm: AppViewModel, onDismiss: () -> Unit) {
                 value = password,
                 onValueChange = { password = it },
                 label = "密码",
-                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Password),
+                visualTransformation = if (passwordVisible) androidx.compose.ui.text.input.VisualTransformation.None
+                    else PasswordVisualTransformation(),
+                trailingIcon = {
+                    TextButton(
+                        text = if (passwordVisible) "隐藏密码" else "显示密码",
+                        onClick = { passwordVisible = !passwordVisible },
+                        modifier = Modifier.focusProperties { canFocus = false },
+                    )
+                },
             )
             Spacer(Modifier.height(12.dp))
             TextButton(

@@ -28,6 +28,10 @@
         android:theme="@style/Theme.HoYoGet">
 
         <activity
+            android:name="com.yalantis.ucrop.UCropActivity"
+            android:exported="false"
+            android:theme="@style/Theme.HoYoGet.Crop" />
+        <activity
             android:name=".ui.about.AboutActivity"
             android:exported="false" />
         <activity

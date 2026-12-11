@@ -154,12 +154,14 @@ fun InfiniteProgressIndicator() {
 @Composable
 fun TextField(value: String, onValueChange: (String) -> Unit, label: String,
               modifier: Modifier = Modifier, keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-              visualTransformation: VisualTransformation = VisualTransformation.None) {
+              visualTransformation: VisualTransformation = VisualTransformation.None,
+              trailingIcon: (@Composable () -> Unit)? = null) {
     if (material) androidx.compose.material3.OutlinedTextField(value, onValueChange, modifier,
         label = { androidx.compose.material3.Text(label) }, keyboardOptions = keyboardOptions,
-        visualTransformation = visualTransformation)
+        visualTransformation = visualTransformation, trailingIcon = trailingIcon)
     else top.yukonga.miuix.kmp.basic.TextField(value = value, onValueChange = onValueChange,
-        label = label, modifier = modifier, keyboardOptions = keyboardOptions, visualTransformation = visualTransformation)
+        label = label, modifier = modifier, keyboardOptions = keyboardOptions,
+        visualTransformation = visualTransformation, trailingIcon = trailingIcon)
 }
 
 @Composable

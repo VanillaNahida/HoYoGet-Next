@@ -97,18 +97,52 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit) {
     var showJumpTarget by remember { mutableStateOf(false) }
     var updateText by remember { mutableStateOf("") }
 
+    val rootView = androidx.compose.ui.platform.LocalView.current.rootView
+    var applyingBackground by remember { mutableStateOf(false) }
+    val cropImage = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { response ->
+        val croppedUri = response.data?.let { com.yalantis.ucrop.UCrop.getOutput(it) }
+        if (response.resultCode == android.app.Activity.RESULT_OK && croppedUri != null) {
+            applyingBackground = true
+            // Finish an accepted crop even if Settings leaves composition while saving.
+            com.vanillanahida.hoyogetnext.core.AppGraph.scope.launch {
+                val appContext = context.applicationContext
+                val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    try {
+                        BackgroundImage.save(appContext, croppedUri)
+                    } finally {
+                        com.vanillanahida.hoyogetnext.ui.util.BackgroundCrop.output(appContext).delete()
+                    }
+                }
+                if (result != null) {
+                    s.setBgImgDark(result.dark)
+                    s.setBgImgColor(result.color)
+                    s.setAccentColorMode(4)
+                    s.setBgImageVersion(s.bgImageVersion.value + 1)
+                    s.setTheme(3)
+                    Toast.makeText(appContext, "背景图片已裁剪并应用", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(appContext, "保存失败，原背景未更改", Toast.LENGTH_SHORT).show()
+                }
+                applyingBackground = false
+            }
+        } else {
+            com.vanillanahida.hoyogetnext.ui.util.BackgroundCrop.output(context).delete()
+            if (response.resultCode != android.app.Activity.RESULT_CANCELED) {
+                Toast.makeText(context, "无法裁剪图片，请重新选择", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
     val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) {
-            val result = BackgroundImage.save(context, uri)
-            if (result != null) {
-                s.setBgImgDark(result.dark)
-                s.setBgImgColor(result.color)
-                s.setAccentColorMode(4)
-                s.setTheme(3)
-                s.setBgImageVersion(s.bgImageVersion.value + 1)
-                Toast.makeText(context, "背景图片已更新", Toast.LENGTH_SHORT).show()
-            } else {
-                Toast.makeText(context, "无法读取图片", Toast.LENGTH_SHORT).show()
+            runCatching {
+                val metrics = context.resources.displayMetrics
+                cropImage.launch(com.vanillanahida.hoyogetnext.ui.util.BackgroundCrop.intent(
+                    context, uri,
+                    rootView.width.takeIf { it > 0 } ?: metrics.widthPixels,
+                    rootView.height.takeIf { it > 0 } ?: metrics.heightPixels,
+                ))
+            }.onFailure {
+                Toast.makeText(context, "无法打开裁剪器，请重新选择图片", Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -153,9 +187,11 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit) {
                     com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
                     SettingRow(
                         title = "选择图片",
-                        summary = if (theme == 3) "当前使用自定义背景图片" else "选择后自动切换到「跟随背景图片」",
+                        summary = if (applyingBackground) "正在保存裁剪后的图片…"
+                            else if (theme == 3) "当前使用自定义背景图片，重新选择可裁剪替换"
+                            else "选择图片并确认裁剪后，切换到「跟随背景图片」",
                         onClick = {
-                            pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                            if (!applyingBackground) pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                         },
                     )
                     com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
