@@ -30,6 +30,8 @@ class UserSettings(private val prefs: Prefs, private val accounts: AccountReposi
     val showDonateTip: StateFlow<Boolean> = prefs.state(PrefKeys.showDonateTip)
     val starPromptShown: StateFlow<Boolean> = prefs.state(PrefKeys.starPromptShown)
     fun setStarPromptShown(v: Boolean) = prefs.set(PrefKeys.starPromptShown, v)
+    val starRailNoticeShown: StateFlow<Boolean> = prefs.state(PrefKeys.starRailNoticeShown)
+    fun setStarRailNoticeShown(v: Boolean) = prefs.set(PrefKeys.starRailNoticeShown, v)
     val showDonateTipSwitch: StateFlow<Boolean> = prefs.state(PrefKeys.showDonateTipSwitch)
     val getUrlCount: StateFlow<Int> = prefs.state(PrefKeys.getUrlCount)
     val ignoreAppver: StateFlow<Int> = prefs.state(PrefKeys.ignoreAppver)

@@ -29,6 +29,7 @@ import com.vanillanahida.hoyogetnext.net.BackendApi
 import com.vanillanahida.hoyogetnext.ui.components.LinkResultDialog
 import com.vanillanahida.hoyogetnext.ui.components.copyToClipboard
 import com.vanillanahida.hoyogetnext.ui.components.ActionRow
+import com.vanillanahida.hoyogetnext.ui.components.StarRailNoticeDialog
 import com.vanillanahida.hoyogetnext.ui.theme.LocalAccent
 import com.vanillanahida.hoyogetnext.vm.AppViewModel
 import com.vanillanahida.hoyogetnext.ui.components.style.BasicComponent
@@ -60,6 +61,7 @@ fun HomeScreen(
     val showDonate by settings.showDonateTip.collectAsStateWithLifecycle()
     val getUrlCount by settings.getUrlCount.collectAsStateWithLifecycle()
     val starPromptShown by settings.starPromptShown.collectAsStateWithLifecycle()
+    val starRailNoticeShown by settings.starRailNoticeShown.collectAsStateWithLifecycle()
     val link by vm.linkResult.collectAsStateWithLifecycle()
     val announcements by vm.announcements.collectAsStateWithLifecycle()
     val users by vm.users.collectAsStateWithLifecycle()
@@ -94,6 +96,16 @@ fun HomeScreen(
         }
     }
     val showAnnouncements = remember { mutableStateOf(false) }
+    // 检测到已登录账号时弹一次「星铁取链受限」说明弹窗；确认后持久化，之后不再提示。
+    val showStarRailNotice = remember { mutableStateOf(false) }
+    // 本次会话内是否已弹过，避免确认与偏好落盘之间重复弹出。
+    val starRailNoticeHandled = remember { mutableStateOf(false) }
+    val loggedIn = currentUser != null
+    androidx.compose.runtime.LaunchedEffect(loggedIn, starRailNoticeShown) {
+        if (loggedIn && !starRailNoticeShown && !starRailNoticeHandled.value) {
+            showStarRailNotice.value = true
+        }
+    }
 
     val tabs = listOf("账号登录获取", "ADB 获取", "云游戏获取")
     val subtitles = listOf("原神 | 绝区零", "全部米游", "原神 | 崩铁")
@@ -250,6 +262,16 @@ fun HomeScreen(
             }
         },
         onDismiss = { vm.clearLink() },
+    )
+
+    // 星铁取链受限说明：倒计时结束前不可关闭，确认后不再提示。
+    StarRailNoticeDialog(
+        show = { showStarRailNotice.value },
+        onAcknowledge = {
+            showStarRailNotice.value = false
+            starRailNoticeHandled.value = true
+            settings.setStarRailNoticeShown(true)
+        },
     )
 }
 

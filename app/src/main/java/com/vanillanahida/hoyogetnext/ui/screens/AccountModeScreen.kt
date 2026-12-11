@@ -168,21 +168,6 @@ fun AccountModeScreen(vm: AppViewModel, onOpenWeb: (String, String) -> Unit) {
             }
         }
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = com.vanillanahida.hoyogetnext.ui.components.appCardColors(),
-        ) {
-            Column(Modifier.padding(16.dp)) {
-                Text("提示：", style = MiuixTheme.textStyles.title4, color = MiuixTheme.colorScheme.primary)
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    "由于米哈游官方对相关网络请求的限制，无法通过此方法获取星铁的链接，请使用云游戏或ADB方法获取",
-                    style = MiuixTheme.textStyles.footnote1,
-                    color = MiuixTheme.colorScheme.onSurface,
-                )
-            }
-        }
-
         Card(Modifier.fillMaxWidth(), colors = CardDefaults.defaultColors(MiuixTheme.colorScheme.surfaceContainer.copy(alpha = com.vanillanahida.hoyogetnext.ui.theme.LocalCardAlpha.current)), onClick = {
             onOpenWeb("https://www.wyylkjs.com/HoYoGet/docs/site/troubleshooting/", "使用帮助")
         }) {

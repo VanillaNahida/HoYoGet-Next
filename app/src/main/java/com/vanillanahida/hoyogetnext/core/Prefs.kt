@@ -45,6 +45,7 @@ object PrefKeys {
     val showDonateTipSwitch = PrefKey("showDonateTipSwitch", false)
     val showDonateTip = PrefKey("showDonateTip", true)
     val starPromptShown = PrefKey("starPromptShown", false)
+    val starRailNoticeShown = PrefKey("starRailNoticeShown", false)
     val wxAppConfig = PrefKey("wxAppConfig", "{}")
     val defaultPage = PrefKey("defaultPage", 0)
     val ignoreAppver = PrefKey("ignoreAppver", 2004001)
