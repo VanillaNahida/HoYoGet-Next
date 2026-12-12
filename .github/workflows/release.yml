@@ -1,5 +1,7 @@
-# 打 tag（形如 v1.0.2）后自动：构建 Release APK → 生成 CHANGELOG.md → 发布 GitHub Release
-# → 把 update.json / CHANGELOG.md 回写到 main（应用启动时从这里读版本与更新内容）。
+# 打 tag（形如 v1.0.1-BETA）后自动：
+#   1. 按「tag 去掉 v」写 versionName、按编译时间（GMT+8）写 versionCode，改 app/build.gradle；
+#   2. 构建 Release APK → 生成 CHANGELOG.md → 发布 GitHub Release；
+#   3. 把版本行、update.json、CHANGELOG.md 回写到 main（应用启动时从这里读版本与更新内容）。
 #
 # 需要的 Secrets（可选，用于正式签名；不配置则回退 debug 签名）：
 #   KEYSTORE_BASE64          签名文件 .jks 的 base64
@@ -36,25 +38,31 @@ jobs:
           ref: ${{ github.event.inputs.tag || github.ref }}
           fetch-depth: 0
 
-      - name: 读取并校验版本号
+      - name: 根据最新 tag 与编译时间（GMT+8）写入版本号
         id: ver
         run: |
           set -euo pipefail
-          version_name=$(grep -m1 -E '^[[:space:]]*versionName' app/build.gradle | sed -E "s/.*versionName[[:space:]=:]+['\"]([^'\"]+)['\"].*/\1/")
-          version_code=$(grep -m1 -E '^[[:space:]]*versionCode' app/build.gradle | sed -E 's/.*versionCode[[:space:]=:]+([0-9]+).*/\1/')
           tag="${{ github.event.inputs.tag || github.ref_name }}"
-          if [ -z "$version_name" ] || [ -z "$version_code" ]; then
-            echo "无法从 app/build.gradle 读取 versionName / versionCode" >&2
+          case "$tag" in
+            v*) ;;
+            *) echo "tag 必须形如 v1.0.2：$tag" >&2; exit 1 ;;
+          esac
+          # tag 去掉前缀 v 即 versionName；只允许版本号安全的字符
+          version_name="${tag#v}"
+          if ! printf '%s' "$version_name" | grep -Eq '^[0-9A-Za-z._-]+$'; then
+            echo "tag 里含不支持的字符：$tag" >&2
             exit 1
           fi
-          if [ "v${version_name}" != "$tag" ]; then
-            echo "tag 与 versionName 不一致：tag=$tag，versionName=$version_name（应为 v${version_name}）" >&2
-            exit 1
-          fi
+          # versionCode 取编译时间的 GMT+8 日期，例如 20261213
+          version_code=$(TZ=Asia/Shanghai date +%Y%m%d)
+          # 只改 app/build.gradle 的这两行
+          sed -i -E "s/^([[:space:]]*)versionCode[[:space:]]+[0-9]+/\1versionCode ${version_code}/" app/build.gradle
+          sed -i -E "s/^([[:space:]]*)versionName[[:space:]]+['\"][^'\"]*['\"]/\1versionName '${version_name}'/" app/build.gradle
+          echo "写入后的版本行："
+          grep -E '^[[:space:]]*(versionCode|versionName)' app/build.gradle
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "name=$version_name" >> "$GITHUB_OUTPUT"
           echo "code=$version_code" >> "$GITHUB_OUTPUT"
-          echo "版本：$version_name（$version_code），tag：$tag"
 
       - name: 安装 JDK 17
         uses: actions/setup-java@v4
@@ -116,7 +124,7 @@ jobs:
           {
             echo "# HoYoGet Next ${VERSION_NAME}"
             echo
-            echo "> 版本代码：${VERSION_CODE}　发布日期：$(date -u +%Y-%m-%d)"
+            echo "> 版本代码：${VERSION_CODE}　发布日期：$(TZ=Asia/Shanghai date +%Y-%m-%d)"
             echo
             echo "## 更新内容"
             echo
@@ -141,7 +149,7 @@ jobs:
           draft: false
           prerelease: false
 
-      - name: 回写 update.json 与 CHANGELOG.md 到 main
+      - name: 回写版本号、update.json 与 CHANGELOG.md 到 main
         env:
           TAG: ${{ steps.ver.outputs.tag }}
           VERSION_NAME: ${{ steps.ver.outputs.name }}
@@ -165,11 +173,14 @@ jobs:
           rm -rf "$worktree"
           git worktree add --detach "$worktree" origin/main
           cp CHANGELOG.md "${RUNNER_TEMP}/update.json" "$worktree/"
+          # 版本号同样写回 main 的 app/build.gradle，只改这两行，避免覆盖其他改动
+          sed -i -E "s/^([[:space:]]*)versionCode[[:space:]]+[0-9]+/\1versionCode ${VERSION_CODE}/" "$worktree/app/build.gradle"
+          sed -i -E "s/^([[:space:]]*)versionName[[:space:]]+['\"][^'\"]*['\"]/\1versionName '${VERSION_NAME}'/" "$worktree/app/build.gradle"
           cd "$worktree"
-          git add CHANGELOG.md update.json
+          git add CHANGELOG.md update.json app/build.gradle
           if git diff --cached --quiet; then
             echo "清单没有变化，跳过提交"
           else
-            git commit -m "chore: 更新版本清单与 CHANGELOG (${TAG})"
+            git commit -m "chore: 更新版本号与 CHANGELOG (${TAG})"
             git push origin HEAD:main
           fi
