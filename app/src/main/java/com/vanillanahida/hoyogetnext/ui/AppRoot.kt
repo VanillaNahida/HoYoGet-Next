@@ -173,7 +173,7 @@ fun AppRoot(vm: AppViewModel, onAppReady: () -> Unit = {}) {
             )
         }
 
-        val announcement by vm.announcement.collectAsStateWithLifecycle()
+        val announcement by vm.announcementDialog.collectAsStateWithLifecycle()
         if (announcement != null) {
             val text = announcement!!
             val showAnnouncement = remember(text) { mutableStateOf(true) }
@@ -207,33 +207,36 @@ fun AppRoot(vm: AppViewModel, onAppReady: () -> Unit = {}) {
         if (update != null && update!!.versionCode != ignoreVersion) {
             val info = update!!
             val showDialog = remember(info.versionCode) { mutableStateOf(true) }
+            // 更新内容来自仓库里的 CHANGELOG.md，按 Markdown 渲染。
+            val changelogDoc = remember(info.versionCode, info.changelog) {
+                MarkdownParser.parse(info.changelog.ifBlank { "修复已知问题并提升稳定性。" })
+            }
             com.vanillanahida.hoyogetnext.ui.components.style.SuperDialog(
                 backgroundColor = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surface,
                 show = showDialog,
-                title = "发现新版本",
-                summary = "版本 " + info.versionName,
+                title = "发现新版本 " + info.versionName,
+                summary = "请前往更新！",
                 onDismissRequest = {
                     showDialog.value = false
                     vm.dismissUpdate(false)
                 },
             ) {
                 Column {
-                    com.vanillanahida.hoyogetnext.ui.components.style.Text(
-                        info.changelog.ifBlank { "修复已知问题并提升稳定性。" },
-                        style = top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles.footnote1,
-                    )
-                    Spacer(Modifier.height(10.dp))
+                    CompositionLocalProvider(LocalMarkdownLinkHandler provides { dest -> context.openUrl(dest) }) {
+                        changelogDoc.blocks.forEach { block -> MarkdownBlockView(block) }
+                    }
+                    Spacer(Modifier.height(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        com.vanillanahida.hoyogetnext.ui.components.style.TextButton(
-                            text = "下载新版本",
+                        TextButton(
+                            text = "前往更新",
                             onClick = {
                                 showDialog.value = false
                                 vm.dismissUpdate(false)
-                                context.openUrl(BackendApi.UPDATE_CHECK_URL)
+                                context.openUrl(info.downloadUrl)
                             },
                             modifier = Modifier.weight(1f),
                         )
-                        com.vanillanahida.hoyogetnext.ui.components.style.TextButton(
+                        TextButton(
                             text = "忽略此版本",
                             onClick = {
                                 showDialog.value = false

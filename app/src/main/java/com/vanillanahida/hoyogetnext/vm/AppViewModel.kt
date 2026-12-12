@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import com.vanillanahida.hoyogetnext.core.Announcement
 import com.vanillanahida.hoyogetnext.core.AppGraph
 import com.vanillanahida.hoyogetnext.core.GameRole
 import com.vanillanahida.hoyogetnext.core.GachaLink
@@ -55,15 +54,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val _linkResult = MutableStateFlow<GachaLink?>(null)
     val linkResult: StateFlow<GachaLink?> = _linkResult.asStateFlow()
 
-    private val _announcements = MutableStateFlow<List<Announcement>>(emptyList())
-    val announcements: StateFlow<List<Announcement>> = _announcements.asStateFlow()
-
     private val _update = MutableStateFlow<com.vanillanahida.hoyogetnext.core.UpdateInfo?>(null)
     val update: StateFlow<com.vanillanahida.hoyogetnext.core.UpdateInfo?> = _update.asStateFlow()
 
-    /** 需要展示的公告正文；null 表示没有新公告。 */
-    private val _announcement = MutableStateFlow<String?>(null)
-    val announcement: StateFlow<String?> = _announcement.asStateFlow()
+    /** 启动时发现公告有更新：需要弹窗的正文；null 表示不弹。 */
+    private val _announcementDialog = MutableStateFlow<String?>(null)
+    val announcementDialog: StateFlow<String?> = _announcementDialog.asStateFlow()
+
+    /** 「公告与消息」里展示的正文与加载状态。 */
+    private val _announcementText = MutableStateFlow<String?>(null)
+    val announcementText: StateFlow<String?> = _announcementText.asStateFlow()
+    private val _announcementLoading = MutableStateFlow(false)
+    val announcementLoading: StateFlow<Boolean> = _announcementLoading.asStateFlow()
 
     private val _jumpTargets = MutableStateFlow<List<com.vanillanahida.hoyogetnext.core.JumpTarget>>(emptyList())
     val jumpTargets: StateFlow<List<com.vanillanahida.hoyogetnext.core.JumpTarget>> = _jumpTargets.asStateFlow()
@@ -550,41 +552,61 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------- 公告 / 更新 ----------
 
-    fun loadAnnouncements() {
+    /** 「公告与消息」：先显示本地缓存的公告，再拉云端；云端内容有变化才替换。 */
+    fun loadAnnouncement() {
         viewModelScope.launch {
-            val appVer = 2004001
-            val random = prefs.get(PrefKeys.randomId)
-            val shizukuVer = 0
-            runCatching { BackendApi.announcements(appVer, random, shizukuVer) }
-                .onSuccess { _announcements.value = it }
-        }
-    }
-
-    fun checkUpdate() {
-        viewModelScope.launch {
-            val info = runCatching { BackendApi.checkUpdate(com.vanillanahida.hoyogetnext.BuildConfig.VERSION_CODE) }.getOrNull()
-            _update.value = info
+            if (_announcementText.value.isNullOrBlank()) {
+                prefs.get(PrefKeys.announcementText).takeIf { it.isNotBlank() }
+                    ?.let { _announcementText.value = it }
+            }
+            _announcementLoading.value = true
+            try {
+                fetchAnnouncementIfChanged()?.let { _announcementText.value = it }
+            } finally {
+                _announcementLoading.value = false
+            }
         }
     }
 
     /**
-     * 启动时拉取公告：缓存到本地，并与云端内容哈希比较；
-     * 哈希和上次缓存的不一致（公告有更新）才展示给用户。
+     * 检查更新。[manual] 为 true（设置里手动点）时给出「已是最新版」提示，
+     * 并清掉对该版本的忽略，保证手动检查一定能看到新版本弹窗。
      */
+    fun checkUpdate(manual: Boolean = false) {
+        viewModelScope.launch {
+            if (manual) toast("正在检查更新……")
+            val source = UpdateSource.of(prefs.get(PrefKeys.updateSource))
+            val info = runCatching {
+                BackendApi.checkUpdate(com.vanillanahida.hoyogetnext.BuildConfig.VERSION_CODE, source)
+            }.getOrNull()
+            if (manual && info != null && prefs.get(PrefKeys.ignoreAppver) == info.versionCode) {
+                prefs.setNow(PrefKeys.ignoreAppver, -1)
+            }
+            _update.value = info
+            if (manual && info == null) toast("你已经是最新版啦！")
+        }
+    }
+
+    /** 启动时拉取公告：和本地缓存的哈希比较，不一致（公告有更新）才弹窗展示。 */
     fun checkAnnouncement() {
         viewModelScope.launch {
-            val source = UpdateSource.of(prefs.get(PrefKeys.updateSource))
-            val text = runCatching { BackendApi.fetchAnnouncement(source) }.getOrNull() ?: return@launch
-            val hash = BackendApi.hashOf(text)
-            if (hash == prefs.get(PrefKeys.announcementHash)) return@launch
-            prefs.setNow(PrefKeys.announcementText, text)
-            prefs.setNow(PrefKeys.announcementHash, hash)
-            _announcement.value = text
+            fetchAnnouncementIfChanged()?.let { _announcementDialog.value = it }
         }
     }
 
     fun dismissAnnouncement() {
-        _announcement.value = null
+        _announcementDialog.value = null
+    }
+
+    /** 拉取云端公告；与本地缓存哈希不同就写回缓存并返回新内容，否则返回 null。 */
+    private suspend fun fetchAnnouncementIfChanged(): String? {
+        val source = UpdateSource.of(prefs.get(PrefKeys.updateSource))
+        val text = runCatching { BackendApi.fetchAnnouncement(source) }.getOrNull() ?: return null
+        val hash = BackendApi.hashOf(text)
+        if (hash == prefs.get(PrefKeys.announcementHash)) return null
+        prefs.setNow(PrefKeys.announcementText, text)
+        prefs.setNow(PrefKeys.announcementHash, hash)
+        return text
     }
 
     fun dismissUpdate(ignore: Boolean) {

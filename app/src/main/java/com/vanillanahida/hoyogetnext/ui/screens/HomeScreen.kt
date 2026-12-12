@@ -1,6 +1,7 @@
 package com.vanillanahida.hoyogetnext.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,7 +67,8 @@ fun HomeScreen(
     val starPromptShown by settings.starPromptShown.collectAsStateWithLifecycle()
     val starRailNoticeShown by settings.starRailNoticeShown.collectAsStateWithLifecycle()
     val link by vm.linkResult.collectAsStateWithLifecycle()
-    val announcements by vm.announcements.collectAsStateWithLifecycle()
+    val announcementText by vm.announcementText.collectAsStateWithLifecycle()
+    val announcementLoading by vm.announcementLoading.collectAsStateWithLifecycle()
     val users by vm.users.collectAsStateWithLifecycle()
     val selectedMid by vm.selectedMid.collectAsStateWithLifecycle()
 
@@ -169,7 +172,7 @@ fun HomeScreen(
         Column(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
             MoreItem("公告与消息") {
                 showMore.value = false
-                vm.loadAnnouncements()
+                vm.loadAnnouncement()
                 showAnnouncements.value = true
             }
             MoreItem("关于 HoYoGet Next") {
@@ -289,22 +292,40 @@ fun HomeScreen(
         onDismissRequest = { showAnnouncements.value = false },
     ) {
         Column(Modifier.padding(horizontal = 8.dp, vertical = 4.dp).height(320.dp)) {
-            if (announcements.isEmpty()) {
-                Text(
+            val text = announcementText
+            when {
+                text.isNullOrBlank() && announcementLoading -> Box(
+                    Modifier.fillMaxWidth().padding(16.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        "正在获取公告……",
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
+                }
+                text.isNullOrBlank() -> Text(
                     "这里暂时空空如也\n去其他地方看看吧",
                     style = MiuixTheme.textStyles.footnote1,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     modifier = Modifier.padding(16.dp),
                 )
-            } else {
-                androidx.compose.foundation.lazy.LazyColumn {
-                    items(announcements.size) { i ->
-                        val a = announcements[i]
-                        BasicComponent(
-                            title = a.title,
-                            summary = a.content.take(80),
-                            insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                        )
+                else -> {
+                    val document = remember(text) {
+                        com.vanillanahida.hoyogetnext.ui.legal.MarkdownParser.parse(text)
+                    }
+                    CompositionLocalProvider(
+                        com.vanillanahida.hoyogetnext.ui.legal.LocalMarkdownLinkHandler provides
+                            { destination -> context.openUrl(destination) },
+                    ) {
+                        androidx.compose.foundation.lazy.LazyColumn(
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            items(document.blocks.size) { i ->
+                                com.vanillanahida.hoyogetnext.ui.legal.MarkdownBlockView(document.blocks[i])
+                            }
+                        }
                     }
                 }
             }

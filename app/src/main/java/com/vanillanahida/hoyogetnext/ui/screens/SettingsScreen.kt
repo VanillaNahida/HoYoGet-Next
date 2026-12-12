@@ -325,11 +325,11 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit, onOpenTerms: () -> Unit
                     })
                     com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
                     SettingRow(title = "检查更新", summary = "当前版本 " + BuildConfig.VERSION_NAME, onClick = {
-                        Toast.makeText(context, "这里暂时空空如也\n去其他地方看看吧", Toast.LENGTH_SHORT).show()
+                        vm.checkUpdate(manual = true)
                     })
                     com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
                     SettingRow(title = "公告与消息", onClick = {
-                        vm.loadAnnouncements()
+                        vm.loadAnnouncement()
                         vm.toast("正在获取公告与消息……")
                     })
                     com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))

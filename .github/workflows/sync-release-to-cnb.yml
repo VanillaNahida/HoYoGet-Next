@@ -1,0 +1,104 @@
+# 把 GitHub Release（说明 + 资产文件）同步到 cnb.cool 的 Release 列表，保持两边一致。
+#
+# 需要的 Secrets：
+#   CNB_TOKEN  必填，CNB 访问令牌
+#
+# 说明：CNB 上没有对应 tag 时无法创建 Release，请确认 tag 已由 Sync to CNB workflow 镜像过去
+# （推 tag 会触发它）。
+name: Sync Release to CNB
+
+on:
+  release:
+    types: [published, edited]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "要同步的 Release 标签，如 v1.0.2"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-release-to-cnb
+  cancel-in-progress: false
+
+env:
+  CNB_API: "https://api.cnb.cool"
+  CNB_REPO: "VanillaNahida/HoYoGet-Next"
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: 读取 GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          set -euo pipefail
+          gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${TAG}" > "${RUNNER_TEMP}/release.json"
+          jq '{tag: .tag_name, name: .name, prerelease: .prerelease, assets: [.assets[].name]}' "${RUNNER_TEMP}/release.json"
+
+      - name: 同步 Release 到 CNB
+        env:
+          CNB_TOKEN: ${{ secrets.CNB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api() { curl -sS -f -H "Authorization: Bearer ${CNB_TOKEN}" -H "Accept: application/json" "$@"; }
+          f="${RUNNER_TEMP}/release.json"
+          tag=$(jq -r '.tag_name' "$f")
+          name=$(jq -r '.name // .tag_name' "$f")
+          body=$(jq -r '.body // ""' "$f")
+          prerelease=$(jq -r '.prerelease' "$f")
+
+          release_id=$(api "${CNB_API}/${CNB_REPO}/-/releases/tags/${tag}" 2>/dev/null | jq -r '.id // empty' || true)
+          if [ -z "${release_id:-}" ]; then
+            echo "CNB 上还没有 ${tag} 的 Release，创建中…"
+            payload=$(jq -n --arg t "$tag" --arg n "$name" --arg b "$body" --argjson p "$prerelease" \
+              '{tag_name: $t, name: $n, body: $b, prerelease: $p, make_latest: true}')
+            release_id=$(api -X POST -H 'Content-Type: application/json' -d "$payload" \
+              "${CNB_API}/${CNB_REPO}/-/releases" | jq -r '.id // empty')
+          else
+            echo "CNB 上已有 ${tag} 的 Release，更新说明…"
+            payload=$(jq -n --arg n "$name" --arg b "$body" '{name: $n, body: $b}')
+            api -X PATCH -H 'Content-Type: application/json' -d "$payload" \
+              "${CNB_API}/${CNB_REPO}/-/releases/${release_id}" > /dev/null
+          fi
+          if [ -z "${release_id:-}" ]; then
+            echo "获取 CNB Release ID 失败" >&2
+            exit 1
+          fi
+          echo "CNB Release ID：${release_id}"
+
+          existing=$(api "${CNB_API}/${CNB_REPO}/-/releases/${release_id}" | jq -r '.assets[]?.name' || true)
+
+          jq -r '.assets[] | @base64' "$f" | while read -r raw; do
+            asset=$(printf '%s' "$raw" | base64 -d)
+            asset_name=$(printf '%s' "$asset" | jq -r '.name')
+            asset_url=$(printf '%s' "$asset" | jq -r '.url')
+            if printf '%s\n' "$existing" | grep -qxF "$asset_name"; then
+              echo "跳过已存在的资产：${asset_name}"
+              continue
+            fi
+            file="${RUNNER_TEMP}/${asset_name}"
+            curl -sSL -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/octet-stream" -o "$file" "$asset_url"
+            size=$(stat -c%s "$file")
+            upload=$(api -X POST -H 'Content-Type: application/json' \
+              -d "$(jq -n --arg n "$asset_name" --argjson s "$size" '{asset_name: $n, size: $s, overwrite: true}')" \
+              "${CNB_API}/${CNB_REPO}/-/releases/${release_id}/asset-upload-url")
+            upload_url=$(printf '%s' "$upload" | jq -r '.upload_url // empty')
+            verify_url=$(printf '%s' "$upload" | jq -r '.verify_url // empty')
+            if [ -z "$upload_url" ]; then
+              echo "获取上传地址失败：${asset_name}" >&2
+              exit 1
+            fi
+            curl -sS -X PUT -H 'Content-Type: application/octet-stream' --data-binary "@${file}" "$upload_url" > /dev/null
+            if [ -n "$verify_url" ]; then
+              api -X POST "$verify_url" > /dev/null
+            fi
+            echo "已同步资产：${asset_name}"
+          done
+          echo "同步完成"

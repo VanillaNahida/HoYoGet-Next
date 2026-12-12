@@ -27,15 +27,39 @@ object BackendApi {
 
     /** 公告文件放在仓库里，按「源地址」设置从 CNB / GitHub 的 raw 地址读取。 */
     const val ANNOUNCEMENT_PATH = "announcements/main.md"
+    /** 版本清单放在仓库根目录，由发布 workflow 自动更新。 */
+    const val UPDATE_MANIFEST_PATH = "update.json"
     private const val CNB_RAW_BASE = "https://cnb.cool/VanillaNahida/HoYoGet-Next/-/git/raw/main/"
     private const val GITHUB_RAW_BASE = "https://raw.githubusercontent.com/VanillaNahida/HoYoGet-Next/main/"
 
+    /** 按「源地址」给出 raw 读取顺序：首选源在前，另一个兜底。 */
+    private fun rawBases(source: UpdateSource): List<String> =
+        if (source == UpdateSource.GITHUB) listOf(GITHUB_RAW_BASE, CNB_RAW_BASE)
+        else listOf(CNB_RAW_BASE, GITHUB_RAW_BASE)
+
     /** 读取公告：先读首选源，失败再回退到另一个源；两边都失败返回 null。 */
     suspend fun fetchAnnouncement(source: UpdateSource): String? {
-        val preferred = if (source == UpdateSource.GITHUB) GITHUB_RAW_BASE else CNB_RAW_BASE
-        val fallback = if (source == UpdateSource.GITHUB) CNB_RAW_BASE else GITHUB_RAW_BASE
-        for (base in listOf(preferred, fallback)) {
+        for (base in rawBases(source)) {
             val text = runCatching { Http.getText(base + ANNOUNCEMENT_PATH) }.getOrNull()
+            if (!text.isNullOrBlank()) return text.trim()
+        }
+        return null
+    }
+
+    /** 读取版本清单；云端不存在或解析失败返回 null。 */
+    suspend fun fetchUpdateManifest(source: UpdateSource): org.json.JSONObject? {
+        for (base in rawBases(source)) {
+            val text = runCatching { Http.getText(base + UPDATE_MANIFEST_PATH) }.getOrNull() ?: continue
+            val json = runCatching { org.json.JSONObject(text) }.getOrNull() ?: continue
+            return json
+        }
+        return null
+    }
+
+    /** 读取更新日志（默认仓库根目录的 CHANGELOG.md）；读取失败返回 null。 */
+    private suspend fun fetchChangelog(path: String, source: UpdateSource): String? {
+        for (base in rawBases(source)) {
+            val text = runCatching { Http.getText(base + path) }.getOrNull()
             if (!text.isNullOrBlank()) return text.trim()
         }
         return null
@@ -72,8 +96,24 @@ object BackendApi {
     /** 公告：不再有在线来源。 */
     suspend fun announcements(appVer: Int, randomId: String, shizukuVer: Int): List<Announcement> = emptyList()
 
-    /** 更新检查：不再有在线来源。 */
-    suspend fun checkUpdate(currentCode: Int): UpdateInfo? = null
+    /**
+     * 检查更新：云端没有版本清单、或版本号不高于本地时返回 null；
+     * 有新版本时返回带下载地址和 CHANGELOG.md 内容的 [UpdateInfo]。
+     */
+    suspend fun checkUpdate(currentCode: Int, source: UpdateSource): UpdateInfo? {
+        val manifest = fetchUpdateManifest(source) ?: return null
+        val code = manifest.optInt("versionCode", 0)
+        val name = manifest.optString("versionName", "").trim()
+        if (code <= currentCode || name.isBlank()) return null
+        val github = manifest.optString("download", "").trim()
+        val cnb = manifest.optString("downloadCnb", "").trim()
+        val download = when (source) {
+            UpdateSource.CNB -> cnb.ifBlank { github }
+            UpdateSource.GITHUB -> github.ifBlank { cnb }
+        }.ifBlank { GITHUB_REPO + "/releases" }
+        val changelog = fetchChangelog(manifest.optString("changelog", "CHANGELOG.md"), source).orEmpty()
+        return UpdateInfo(code, name, download, changelog)
+    }
 
     /** 微信小程序配置：不再有在线来源。 */
     suspend fun wxAppConfig(): List<JumpTarget> = emptyList()
