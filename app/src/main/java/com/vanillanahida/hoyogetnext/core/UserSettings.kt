@@ -7,6 +7,9 @@ import com.vanillanahida.hoyogetnext.ui.theme.ThemeMode
 
 /** 设置项的响应式视图：界面只读 StateFlow，写入走 setXxx()。 */
 class UserSettings(private val prefs: Prefs, private val accounts: AccountRepository) {
+    /** 本地偏好是否已完成首次读取。 */
+    val prefsLoaded: StateFlow<Boolean> = prefs.loaded
+
     val interfaceStyle: StateFlow<Int> = prefs.state(PrefKeys.interfaceStyle)
     fun setInterfaceStyle(value: Int) = prefs.set(PrefKeys.interfaceStyle,
         com.vanillanahida.hoyogetnext.ui.theme.InterfaceStyle.of(value).value)

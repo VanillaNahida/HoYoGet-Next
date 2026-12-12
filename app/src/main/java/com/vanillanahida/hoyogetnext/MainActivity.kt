@@ -30,15 +30,18 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        runCatching { Shizuku.addRequestPermissionResultListener(permissionListener) }
+        setContent { AppRoot(vm, onAppReady = { requestNotificationPermissionIfNeeded() }) }
+    }
+
+    /** 通知权限只用于 ADB 抓取的前台服务通知，等用户同意协议后再申请。 */
+    private fun requestNotificationPermissionIfNeeded() {
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED
         ) {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
-        runCatching { Shizuku.addRequestPermissionResultListener(permissionListener) }
-        setContent { AppRoot(vm) }
-        vm.checkUpdate()
     }
 
     override fun onResume() {

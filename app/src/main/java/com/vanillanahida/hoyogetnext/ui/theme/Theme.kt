@@ -13,14 +13,14 @@ import top.yukonga.miuix.kmp.theme.lightColorScheme
 
 /** 原版 16 个命名强调色（dp2.java:861）。 */
 enum class AccentColor(val label: String, val argb: Long) {
-    Purple("默认紫", 0xFF6650A4),
+    Purple("经典紫", 0xFF6650A4),
     MiyousheBlue("米游社蓝", 0xFF51A7E0),
     Lemon("柠檬黄", 0xFFFCB333),
     Grass("草绿", 0xFF63BA47),
     Forest("森绿", 0xFF228B22),
     Olive("橄榄绿", 0xFF7F8000),
     Teal("青绿", 0xFF15B29F),
-    RoyalBlue("宝蓝", 0xFF057AFE),
+    Azure("蔚蓝", 0xFF1289F9),
     Indigo("靛青", 0xFF6064EA),
     HoneyOrange("蜜橙", 0xFFF7811D),
     Coral("珊瑚橙", 0xFFFF7F50),
@@ -33,8 +33,12 @@ enum class AccentColor(val label: String, val argb: Long) {
     val color: Color get() = Color(argb)
 
     companion object {
-        fun of(argb: Long): AccentColor =
-            entries.firstOrNull { it.argb == argb } ?: entries.firstOrNull { it.label == "默认紫" }!!
+        fun of(argb: Long): AccentColor {
+            entries.firstOrNull { it.argb == argb }?.let { return it }
+            // 旧版「宝蓝」已由「蔚蓝」取代，保留旧值的兼容映射。
+            if (argb == 0xFF057AFEL) return Azure
+            return MiyousheBlue
+        }
     }
 }
 
@@ -57,7 +61,7 @@ enum class InterfaceStyle(val value: Int, val label: String) {
 
 val LocalInterfaceStyle = staticCompositionLocalOf { InterfaceStyle.Miuix }
 
-val LocalAccent = staticCompositionLocalOf { AccentColor.Purple }
+val LocalAccent = staticCompositionLocalOf { AccentColor.MiyousheBlue }
 val LocalCardAlpha = staticCompositionLocalOf { 0.2f }
 
 private fun Color.forDarkSurface(): Color = if (luminance() < 0.35f) {

@@ -40,7 +40,8 @@
 - 三种获取方式一套应用内完成，账号、ADB、云游戏互不干扰。
 - 账号管理完整：米游社用户切换 / 删除 / 新增，游戏角色卡片支持刷新、导出 Cookies、删除。
 - ADB 模式支持 Shizuku、Stellar 与 Root 三种执行者，前台服务保活并给出通知提示。
-- 外观可调：4 种主题模式（极夜 / 白昼 / 跟随系统 / 跟随背景图片）、16 种强调色、卡片透明度、自定义背景图片并按图取色。
+- 外观可调：4 种主题模式（极夜 / 白昼 / 跟随系统 / 跟随背景图片）、默认米游社蓝与 16 种强调色、卡片透明度、自定义背景图片并按图取色。
+- 首次启动展示内置《用户协议与隐私政策》：Markdown 渲染、必须滑动到正文末尾并阅读满 30 秒，点击同意后还需复述 30 字以内的协议要点，链接一律交给系统默认处理。
 - 无统计、无广告、无第三方登录网页，登录表单为原生 Compose 实现。
 - 与原版包名不同，可共存，不会读取原版的任何数据。
 
@@ -90,7 +91,7 @@
 
 - Kotlin 2.2.21、Jetpack Compose（Compose Multiplatform 1.9.3 的 Android 目标）
 - **miuix**（`top.yukonga.miuix.kmp:miuix:0.7.2`）：Scaffold / TopAppBar / Card / BasicComponent / SuperDialog / SuperBottomSheet / SuperDropdown / Switch / Slider / TextField / MiuixIcons
-- DataStore、OkHttp、ZXing、Shizuku API 13.1.5（AIDL 用户服务）
+- DataStore、OkHttp、ZXing、Shizuku API 13.1.5（AIDL 用户服务）、commonmark-java 0.21.0（Markdown 解析）
 - AGP 8.7.3、Gradle 8.9、JDK 17+、compileSdk 35、minSdk 24
 - 版本：`versionName 1.0.0`、`versionCode 2004002`，应用名 `HoYoGet Next`
 
@@ -116,6 +117,7 @@ BetterHoYoGet/
 │       │   │   ├── data/                   # AccountRepository（用户 / 游戏账号）
 │       │   │   ├── net/                    # Ds/DsV2 签名、Http、PassportApi、TakumiApi、GachaUrl、BackendApi
 │       │   │   ├── ui/                     # AppRoot 路由、theme、screens、components、web、about
+│       │   │   │   └── legal/              # 首次启动协议页、Markdown 解析与渲染
 │       │   │   └── vm/                     # AppViewModel（全局状态）
 │       │   └── res/                        # 图标、主题、深浅色颜色
 │       └── test/java/com/vanillanahida/hoyogetnext/
@@ -156,6 +158,8 @@ BetterHoYoGet/
 产物位于 `app/build/outputs/apk/debug/app-debug.apk` 与 `app/build/outputs/apk/release/app-release.apk`。
 
 `settings.gradle` 已配置阿里云镜像，网络受限时也能拉取依赖。
+
+协议正文位于仓库根目录 `TERMS_AND_PRIVACY.md`，构建时由 Gradle 任务 `syncTermsAsset` 自动复制进 `assets/terms/`，修改文档后无需手动同步到 `app` 模块。
 
 ### 签名
 

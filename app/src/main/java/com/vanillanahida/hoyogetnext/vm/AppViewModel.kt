@@ -478,7 +478,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun requestSmsCaptcha(mobile: String, onDone: (Boolean) -> Unit = {}) {
         if (!mobile.matches(Regex("^1\\d{10}$"))) {
-            toast("请输入11位手机号")
+            toast("请输入手机号")
             onDone(false)
             return
         }

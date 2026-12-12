@@ -4,6 +4,8 @@ package com.vanillanahida.hoyogetnext.ui.components.style
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
@@ -22,6 +24,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vanillanahida.hoyogetnext.ui.theme.InterfaceStyle
 import com.vanillanahida.hoyogetnext.ui.theme.LocalInterfaceStyle
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.icons.useful.Confirm
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private val material: Boolean
@@ -96,9 +100,35 @@ fun TextButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
 }
 
 @Composable
-fun Icon(imageVector: ImageVector, contentDescription: String?, modifier: Modifier = Modifier) {
-    if (material) androidx.compose.material3.Icon(imageVector, contentDescription, modifier)
-    else top.yukonga.miuix.kmp.basic.Icon(imageVector, contentDescription, modifier)
+fun Icon(
+    imageVector: ImageVector,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    tint: Color = Color.Unspecified,
+) {
+    if (material) {
+        if (tint == Color.Unspecified) {
+            androidx.compose.material3.Icon(imageVector, contentDescription, modifier)
+        } else {
+            androidx.compose.material3.Icon(imageVector, contentDescription, modifier, tint = tint)
+        }
+    } else {
+        if (tint == Color.Unspecified) {
+            top.yukonga.miuix.kmp.basic.Icon(imageVector, contentDescription, modifier)
+        } else {
+            top.yukonga.miuix.kmp.basic.Icon(imageVector, contentDescription, modifier, tint = tint)
+        }
+    }
+}
+
+/** 对勾图标：Miuix 使用 Confirm，Material3 使用 Check。 */
+@Composable
+fun CheckIcon(modifier: Modifier = Modifier, tint: Color = Color.Unspecified) {
+    if (material) {
+        Icon(Icons.Default.Check, contentDescription = null, modifier = modifier, tint = tint)
+    } else {
+        Icon(MiuixIcons.Useful.Confirm, contentDescription = null, modifier = modifier, tint = tint)
+    }
 }
 
 @Composable
@@ -245,7 +275,12 @@ fun SuperDropdown(items: List<String>, selectedIndex: Int, title: String, summar
                             Text(item, modifier = Modifier.weight(1f), color =
                                 if (index in disabledIndices) MiuixTheme.colorScheme.disabledOnSecondaryVariant
                                 else MiuixTheme.colorScheme.onSurface)
-                            if (selectedIndex == index) Text("✓", color = MiuixTheme.colorScheme.primary)
+                            if (selectedIndex == index) {
+                                CheckIcon(
+                                    modifier = Modifier.size(18.dp),
+                                    tint = MiuixTheme.colorScheme.primary,
+                                )
+                            }
                         }
                     }
                 }

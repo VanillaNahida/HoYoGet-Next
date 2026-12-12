@@ -70,6 +70,37 @@ android {
     }
 }
 
+// 协议正文放在仓库根目录，构建时复制进 assets，保证安装包内的文本与仓库一致。
+abstract class SyncTermsAssetTask extends DefaultTask {
+    @InputFile
+    abstract RegularFileProperty getSourceFile()
+
+    @OutputDirectory
+    abstract DirectoryProperty getOutputDirectory()
+
+    @TaskAction
+    void sync() {
+        File targetDir = new File(outputDirectory.get().asFile, "terms")
+        targetDir.mkdirs()
+        new File(targetDir, "TERMS_AND_PRIVACY.md")
+            .setText(sourceFile.get().asFile.getText("UTF-8"), "UTF-8")
+    }
+}
+
+def syncTermsAsset = tasks.register("syncTermsAsset", SyncTermsAssetTask) {
+    description = "把仓库根目录的 TERMS_AND_PRIVACY.md 打包进 assets"
+    sourceFile.set(rootProject.layout.projectDirectory.file("TERMS_AND_PRIVACY.md"))
+    outputDirectory.set(layout.buildDirectory.dir("generated/termsAssets"))
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(syncTermsAsset) { task ->
+            task.outputDirectory
+        }
+    }
+}
+
 dependencies {
     implementation compose.runtime
     implementation compose.foundation
@@ -85,6 +116,7 @@ dependencies {
     implementation 'androidx.exifinterface:exifinterface:1.3.7'
     implementation 'androidx.transition:transition:1.5.1'
 
+    implementation 'androidx.compose.material:material-icons-core:1.7.8'
     implementation 'androidx.core:core-ktx:1.16.0'
     implementation 'androidx.activity:activity-compose:1.10.1'
     implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.9.4'
@@ -95,6 +127,11 @@ dependencies {
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2'
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
     implementation 'com.google.zxing:core:3.5.3'
+
+    // Markdown 解析（CommonMark + GFM 表格），渲染由 ui/legal 下的 Compose 组件完成。
+    implementation 'org.commonmark:commonmark:0.21.0'
+    implementation 'org.commonmark:commonmark-ext-gfm-tables:0.21.0'
+    implementation 'org.commonmark:commonmark-ext-autolink:0.21.0'
 
     implementation 'dev.rikka.shizuku:api:13.1.5'
     implementation 'dev.rikka.shizuku:provider:13.1.5'

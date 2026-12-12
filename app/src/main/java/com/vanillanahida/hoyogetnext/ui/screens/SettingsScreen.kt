@@ -48,6 +48,7 @@ import com.vanillanahida.hoyogetnext.vm.AppViewModel
 import com.vanillanahida.hoyogetnext.ui.components.style.BasicComponent
 import com.vanillanahida.hoyogetnext.ui.components.style.Button
 import com.vanillanahida.hoyogetnext.ui.components.style.Card
+import com.vanillanahida.hoyogetnext.ui.components.style.CheckIcon
 import com.vanillanahida.hoyogetnext.ui.components.style.Icon
 import com.vanillanahida.hoyogetnext.ui.components.style.IconButton
 import com.vanillanahida.hoyogetnext.ui.components.style.Scaffold
@@ -574,7 +575,12 @@ private fun ColorPickerDialog(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(Modifier.size(22.dp).clip(CircleShape).background(MiuixTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
-                        if (source == value) Text("✓", color = androidx.compose.ui.graphics.Color.White, style = MiuixTheme.textStyles.footnote2)
+                        if (source == value) {
+                            CheckIcon(
+                                modifier = Modifier.size(16.dp),
+                                tint = androidx.compose.ui.graphics.Color.White,
+                            )
+                        }
                     }
                     Spacer(Modifier.width(10.dp))
                     Column {
@@ -602,7 +608,12 @@ private fun ColorPickerDialog(
                                 Modifier.size(30.dp).clip(CircleShape).background(item.color),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                if (item.argb == current && source == 2) Text("✓", color = androidx.compose.ui.graphics.Color.White)
+                                if (item.argb == current && source == 2) {
+                                    CheckIcon(
+                                        modifier = Modifier.size(16.dp),
+                                        tint = androidx.compose.ui.graphics.Color.White,
+                                    )
+                                }
                             }
                             Text(item.label, style = MiuixTheme.textStyles.footnote2, maxLines = 1)
                         }

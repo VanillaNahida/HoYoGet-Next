@@ -12,8 +12,10 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -58,7 +60,7 @@ object PrefKeys {
     val rgbSpeed = PrefKey("rgbSpeed", 1.0f)
     val cardAlphaNormal = PrefKey("cardAlphaForNormal", 0.2f)
     val cardAlphaBgimg = PrefKey("cardAlphaForBgimg", 0.55f)
-    val accentColor = PrefKey("accentColorL", 0L)
+    val accentColor = PrefKey("accentColorL", 0xFF51A7E0L)
     val accentColorMode = PrefKey("accentColorMode", 3)
     val updateVersion = PrefKey("updateVersion", -1)
     val ignoredVersions = PrefKey("ignoredVersions", "[]")
@@ -78,6 +80,17 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(na
 class Prefs(private val context: Context, private val scope: CoroutineScope) {
 
     private val store get() = context.dataStore
+
+    /** DataStore 首次读取完成前为 false，避免用默认值闪一下未同意的协议页。 */
+    private val _loaded = MutableStateFlow(false)
+    val loaded: StateFlow<Boolean> = _loaded.asStateFlow()
+
+    init {
+        scope.launch {
+            runCatching { store.data.first() }
+            _loaded.value = true
+        }
+    }
 
     @Suppress("UNCHECKED_CAST")
     fun <T : Any> flow(key: PrefKey<T>): Flow<T> = store.data.map { p -> read(p, key) }

@@ -45,7 +45,7 @@ sealed interface Route {
 }
 
 @Composable
-fun AppRoot(vm: AppViewModel) {
+fun AppRoot(vm: AppViewModel, onAppReady: () -> Unit = {}) {
     val settings = vm.userSettings
     val interfaceStyle by settings.interfaceStyle.collectAsStateWithLifecycle()
     val theme by settings.theme.collectAsStateWithLifecycle()
@@ -53,6 +53,11 @@ fun AppRoot(vm: AppViewModel) {
     val alphaNormal by settings.cardAlphaNormal.collectAsStateWithLifecycle()
     val alphaBg by settings.cardAlphaBgimg.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val prefsLoaded by settings.prefsLoaded.collectAsStateWithLifecycle()
+    val agreed by settings.privacyAgreed.collectAsStateWithLifecycle()
+    var acceptedInSession by rememberSaveable { mutableStateOf(false) }
+    var startupTasksStarted by remember { mutableStateOf(false) }
+    val showAgreement = prefsLoaded && !agreed && !acceptedInSession
 
     var stack by rememberSaveable(stateSaver = RouteSaver) {
         mutableStateOf(listOf<Route>(Route.Main))
@@ -62,10 +67,15 @@ fun AppRoot(vm: AppViewModel) {
     LaunchedEffect(Unit) {
         vm.toast.collect { msg -> Toast.makeText(context, msg, Toast.LENGTH_SHORT).show() }
     }
-    // 每次启动刷新一次账号资料（头像/头像框/昵称/UID）
-    LaunchedEffect(Unit) {
-        kotlinx.coroutines.delay(1200)
-        vm.refreshProfile(force = true)
+    // 同意协议后再检查更新并刷新账号资料，避免在用户同意前发起网络请求。
+    LaunchedEffect(prefsLoaded, showAgreement) {
+        if (prefsLoaded && !showAgreement && !startupTasksStarted) {
+            startupTasksStarted = true
+            onAppReady()
+            vm.checkUpdate()
+            kotlinx.coroutines.delay(1200)
+            vm.refreshProfile(force = true)
+        }
     }
     LaunchedEffect(Unit) {
         vm.navigate.collect { target ->
@@ -134,45 +144,23 @@ fun AppRoot(vm: AppViewModel) {
                     ),
                 )
             }
+        if (!prefsLoaded) {
+            // 等待本地偏好读取完成，避免已有用户看到协议页闪现。
+        } else if (showAgreement) {
+            com.vanillanahida.hoyogetnext.ui.legal.AgreementScreen(
+                onAgreed = {
+                    acceptedInSession = true
+                    settings.setPrivacyAgreed(true)
+                },
+                onReject = { android.os.Process.killProcess(android.os.Process.myPid()) },
+            )
+        } else {
         if (aigis != null) {
             com.vanillanahida.hoyogetnext.ui.screens.GeetestDialog(
                 challenge = aigis!!,
                 onValidate = { json -> vm.submitAigis(json) },
                 onCancel = { vm.cancelAigis() },
             )
-        }
-
-        val agreed by settings.privacyAgreed.collectAsStateWithLifecycle()
-        if (!agreed) {
-            val showAgree = remember { mutableStateOf(true) }
-            com.vanillanahida.hoyogetnext.ui.components.style.SuperDialog(
-                backgroundColor = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surface,
-                show = showAgree,
-                title = "用户协议与隐私政策",
-                summary = "欢迎使用 HoYoGet Next",
-                onDismissRequest = { },
-            ) {
-                Column {
-                    com.vanillanahida.hoyogetnext.ui.components.style.Text(
-                        "在使用 HoYoGet Next 前，请阅读并同意《用户协议》与《隐私政策》。\n" +
-                            "HoYoGet Next 仅在本机保存账号凭证，不会上传你的链接或账号数据。",
-                        style = top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles.footnote2,
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        com.vanillanahida.hoyogetnext.ui.components.style.TextButton(
-                            text = "拒绝并退出",
-                            onClick = { android.os.Process.killProcess(android.os.Process.myPid()) },
-                            modifier = Modifier.weight(1f),
-                        )
-                        com.vanillanahida.hoyogetnext.ui.components.style.TextButton(
-                            text = "同意并继续",
-                            onClick = { settings.setPrivacyAgreed(true) },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-            }
         }
 
         if (update != null && update!!.versionCode != ignoreVersion) {
@@ -258,6 +246,7 @@ fun AppRoot(vm: AppViewModel) {
                     } else null,
                 )
             }
+        }
         }
         }
     }
