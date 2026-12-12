@@ -128,6 +128,16 @@ data class UpdateInfo(
     val force: Boolean = false,
 )
 
+/** 公告与更新的数据源：默认 CNB（国内访问快），另一个是 GitHub。 */
+enum class UpdateSource(val value: Int, val label: String) {
+    CNB(0, "CNB"),
+    GITHUB(1, "GitHub");
+
+    companion object {
+        fun of(value: Int): UpdateSource = entries.firstOrNull { it.value == value } ?: CNB
+    }
+}
+
 /** 微信/小程序跳转目标。 */
 data class JumpTarget(val kind: String, val name: String, val path: String)
 

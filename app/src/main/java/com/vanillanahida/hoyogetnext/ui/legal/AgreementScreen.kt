@@ -552,7 +552,7 @@ private fun normalizeRetell(text: String): String =
     text.lowercase().filter { it.isLetterOrDigit() }
 
 @Composable
-private fun LoadError(onRetry: () -> Unit) {
+internal fun LoadError(onRetry: () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()

@@ -39,6 +39,8 @@ class UserSettings(private val prefs: Prefs, private val accounts: AccountReposi
     val getUrlCount: StateFlow<Int> = prefs.state(PrefKeys.getUrlCount)
     val ignoreAppver: StateFlow<Int> = prefs.state(PrefKeys.ignoreAppver)
     val wxAppConfig: StateFlow<String> = prefs.state(PrefKeys.wxAppConfig)
+    val updateSource: StateFlow<Int> = prefs.state(PrefKeys.updateSource)
+    fun setUpdateSource(v: Int) = prefs.set(PrefKeys.updateSource, UpdateSource.of(v).value)
 
     val themeMode: ThemeMode get() = ThemeMode.of(theme.value)
     val accent: AccentColor get() = AccentColor.of(accentColor.value)

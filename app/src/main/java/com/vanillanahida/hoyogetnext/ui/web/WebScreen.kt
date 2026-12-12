@@ -26,8 +26,10 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.vanillanahida.hoyogetnext.core.GachaLog
 import com.vanillanahida.hoyogetnext.core.GachaLink
 import com.vanillanahida.hoyogetnext.core.LinkSource
+import com.vanillanahida.hoyogetnext.ui.components.copyToClipboard
 import com.vanillanahida.hoyogetnext.ui.components.style.Icon
 import com.vanillanahida.hoyogetnext.ui.components.style.IconButton
+import com.vanillanahida.hoyogetnext.ui.components.style.MenuButton
 import com.vanillanahida.hoyogetnext.ui.components.style.Scaffold
 import com.vanillanahida.hoyogetnext.ui.components.style.Text
 import com.vanillanahida.hoyogetnext.ui.components.style.TopAppBar
@@ -48,7 +50,10 @@ fun WebScreen(
 ) {
     var webView by remember { mutableStateOf<WebView?>(null) }
     var pageTitle by remember { mutableStateOf(title) }
-    val activity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
+    // 当前页面的真实地址（跳转、重定向后都会变），菜单的「复制链接」「浏览器打开」都以它为准。
+    var currentUrl by remember { mutableStateOf(url) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val activity = context as? android.app.Activity
     val isCloud = url.contains("mihoyo.com/cloud")
     // 云游戏全屏：隐藏系统状态栏，仅保留一个很矮的悬浮操作条
     androidx.compose.runtime.DisposableEffect(isCloud) {
@@ -156,10 +161,12 @@ fun WebScreen(
                     webViewClient = object : WebViewClient() {
                         override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                             super.onPageStarted(view, url, favicon)
+                            url?.let { currentUrl = it }
                         }
 
                         override fun onPageFinished(view: WebView?, url: String?) {
                             super.onPageFinished(view, url)
+                            url?.let { currentUrl = it }
                             view?.title?.takeIf { it.isNotBlank() }?.let { pageTitle = it }
                             // 补充从页面 URL 与页面内链接里找一次（部分云游戏页在当前文档内跳转）
                             url?.let { u -> GachaLog.extract(u)?.let { deliver(onCaptured, it) } }
@@ -190,6 +197,12 @@ fun WebScreen(
                             }
                             return false
                         }
+
+                        override fun doUpdateVisitedHistory(view: WebView?, url: String?, isReload: Boolean) {
+                            super.doUpdateVisitedHistory(view, url, isReload)
+                            // 单页应用用 pushState 改地址时不会触发 onPageStarted / onPageFinished。
+                            url?.let { currentUrl = it }
+                        }
                     }
                     loadUrl(url)
                     webView = this
@@ -218,9 +231,26 @@ fun WebScreen(
                         }
                     },
                     actions = {
-                        IconButton(onClick = { webView?.reload() }) {
-                            Icon(MiuixIcons.Useful.Refresh, contentDescription = "刷新", modifier = Modifier.size(22.dp))
-                        }
+                        val isWebUrl = currentUrl.startsWith("http://") || currentUrl.startsWith("https://")
+                        MenuButton(
+                            items = listOf("刷新", "复制链接", "在系统浏览器中打开"),
+                            contentDescription = "菜单",
+                            icon = MiuixIcons.Useful.More,
+                            // 本地占位页不是网页，浏览器打不开，置灰这一项。
+                            disabledIndices = if (isWebUrl) emptySet() else setOf(2),
+                            onSelectedIndexChange = { index ->
+                                when (index) {
+                                    0 -> webView?.reload()
+                                    1 -> {
+                                        context.copyToClipboard(currentUrl)
+                                        android.widget.Toast.makeText(context, "已复制链接", android.widget.Toast.LENGTH_SHORT).show()
+                                    }
+                                    2 -> if (!openInBrowser(context, currentUrl)) {
+                                        android.widget.Toast.makeText(context, "没有找到可以打开链接的应用", android.widget.Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                            },
+                        )
                     },
                 )
             },
@@ -228,6 +258,22 @@ fun WebScreen(
             webContent(Modifier.fillMaxSize().padding(padding))
         }
     }
+}
+
+/**
+ * 用系统默认浏览器打开链接：先限定浏览器类应用（避免被 GitHub 之类的 App 接管），
+ * 失败再退回普通 ACTION_VIEW。两步都失败时返回 false，由调用方提示。
+ */
+private fun openInBrowser(context: android.content.Context, url: String): Boolean {
+    val uri = android.net.Uri.parse(url)
+    val browser = android.content.Intent
+        .makeMainSelectorActivity(android.content.Intent.ACTION_MAIN, android.content.Intent.CATEGORY_APP_BROWSER)
+        .setData(uri)
+        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+    val view = android.content.Intent(android.content.Intent.ACTION_VIEW, uri)
+        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+    return runCatching { context.startActivity(browser) }.isSuccess ||
+        runCatching { context.startActivity(view) }.isSuccess
 }
 
 private fun deliver(onCaptured: ((GachaLink) -> Unit)?, url: String) {

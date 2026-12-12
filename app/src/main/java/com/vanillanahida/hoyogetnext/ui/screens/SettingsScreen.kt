@@ -65,7 +65,7 @@ import top.yukonga.miuix.kmp.icon.icons.useful.Back
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
-fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit) {
+fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit, onOpenTerms: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val s = vm.userSettings
@@ -82,6 +82,7 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit) {
     val showUrl by s.showUrl.collectAsStateWithLifecycle()
     val jump by s.jumpToWx.collectAsStateWithLifecycle()
     val donateTip by s.showDonateTip.collectAsStateWithLifecycle()
+    val updateSource by s.updateSource.collectAsStateWithLifecycle()
     val defaultPage by s.defaultPage.collectAsStateWithLifecycle()
     val adbMethod by s.adbExecMethod.collectAsStateWithLifecycle()
     val adbCompat by s.adbExecMode.collectAsStateWithLifecycle()
@@ -332,11 +333,19 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit) {
                         vm.toast("正在获取公告与消息……")
                     })
                     com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
+                    SuperDropdown(
+                        items = com.vanillanahida.hoyogetnext.core.UpdateSource.entries.map { it.label },
+                        selectedIndex = com.vanillanahida.hoyogetnext.core.UpdateSource.of(updateSource).ordinal,
+                        title = "源地址",
+                        summary = "这将影响软件公告列表、更新源，国内用户推荐选择CNB源",
+                        onSelectedIndexChange = { s.setUpdateSource(it) },
+                    )
+                    com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
                     SettingRow(title = "使用自定义页面", summary = "输入 URL 后在内置浏览器中打开", onClick = { showCustomUrl = true })
                     com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
                     SettingRow(title = "帮助与反馈", onClick = { vm.openWeb(BackendApi.TROUBLESHOOT_URL, "帮助") })
                     com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
-                    SettingRow(title = "用户协议与隐私政策", onClick = { vm.openWeb(BackendApi.AGREEMENT_URL, "用户协议") })
+                    SettingRow(title = "用户协议与隐私政策", onClick = onOpenTerms)
                     com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
                     SettingRow(title = "给我们点个Star支持我们的开源软件", onClick = {
                         runCatching {

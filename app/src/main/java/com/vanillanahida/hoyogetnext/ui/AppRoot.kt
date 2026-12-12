@@ -42,6 +42,7 @@ sealed interface Route {
     data object Settings : Route
     data class Web(val url: String, val title: String, val cloud: Boolean = false) : Route
     data object WebLogin : Route
+    data object Terms : Route
 }
 
 @Composable
@@ -225,7 +226,7 @@ fun AppRoot(vm: AppViewModel, onAppReady: () -> Unit = {}) {
                     onOpenWeb = { url, title -> push(Route.Web(url, title)) },
                     onOpenCloud = { url, title -> push(Route.Web(url, title, cloud = true)) },
                 )
-                Route.Settings -> SettingsScreen(vm = vm, onBack = pop)
+                Route.Settings -> SettingsScreen(vm = vm, onBack = pop, onOpenTerms = { push(Route.Terms) })
                 Route.WebLogin -> com.vanillanahida.hoyogetnext.ui.web.WebLoginScreen(
                     onBack = pop,
                     onCookies = { cookies, raw ->
@@ -233,6 +234,7 @@ fun AppRoot(vm: AppViewModel, onAppReady: () -> Unit = {}) {
                         pop()
                     },
                 )
+                Route.Terms -> com.vanillanahida.hoyogetnext.ui.legal.TermsScreen(onBack = pop)
                 is Route.Web -> WebScreen(
                     url = route.url,
                     title = route.title,
@@ -259,6 +261,7 @@ private val RouteSaver = androidx.compose.runtime.saveable.Saver<List<Route>, St
                 Route.Main -> "main"
                 Route.Settings -> "settings"
                 Route.WebLogin -> "weblogin"
+                Route.Terms -> "terms"
                 is Route.Web -> "web\u0002${it.url}\u0002${it.title}"
             }
         }
@@ -269,6 +272,7 @@ private val RouteSaver = androidx.compose.runtime.saveable.Saver<List<Route>, St
                 it == "main" -> Route.Main
                 it == "settings" -> Route.Settings
                 it == "weblogin" -> Route.WebLogin
+                it == "terms" -> Route.Terms
                 it.startsWith("web\u0002") -> {
                     val parts = it.removePrefix("web\u0002").split("\u0002")
                     Route.Web(parts.getOrElse(0) { "" }, parts.getOrElse(1) { "" })

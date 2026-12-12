@@ -137,6 +137,86 @@ fun IconButton(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Com
     else top.yukonga.miuix.kmp.basic.IconButton(onClick = onClick, modifier = modifier, content = content)
 }
 
+/**
+ * 菜单按钮：点击后下拉一组操作。
+ * [disabledIndices] 中的项置灰且不可点。
+ */
+@Composable
+fun MenuButton(
+    items: List<String>,
+    contentDescription: String,
+    icon: ImageVector,
+    onSelectedIndexChange: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    disabledIndices: Set<Int> = emptySet(),
+) {
+    val expanded = remember { mutableStateOf(false) }
+    Box(modifier) {
+        IconButton(onClick = { expanded.value = true }) {
+            Icon(icon, contentDescription = contentDescription, modifier = Modifier.size(22.dp))
+        }
+        MenuPopup(expanded, items, onSelectedIndexChange, disabledIndices)
+    }
+}
+
+/**
+ * 下拉菜单本体：和触发控件放在同一个容器里，展开状态由调用方持有。
+ * 弹出位置以所在容器为锚点；Miuix 用 ListPopup，Material3 用 DropdownMenu。
+ */
+@Composable
+fun MenuPopup(
+    expanded: MutableState<Boolean>,
+    items: List<String>,
+    onSelectedIndexChange: (Int) -> Unit,
+    disabledIndices: Set<Int> = emptySet(),
+) {
+    if (material) {
+        androidx.compose.material3.DropdownMenu(
+            expanded = expanded.value,
+            onDismissRequest = { expanded.value = false },
+        ) {
+            items.forEachIndexed { index, item ->
+                androidx.compose.material3.DropdownMenuItem(
+                    text = { androidx.compose.material3.Text(item) },
+                    enabled = index !in disabledIndices,
+                    onClick = {
+                        expanded.value = false
+                        onSelectedIndexChange(index)
+                    },
+                )
+            }
+        }
+    } else {
+        top.yukonga.miuix.kmp.basic.ListPopup(
+            show = expanded,
+            alignment = top.yukonga.miuix.kmp.basic.PopupPositionProvider.Align.Right,
+            onDismissRequest = { expanded.value = false },
+        ) {
+            top.yukonga.miuix.kmp.basic.ListPopupColumn {
+                items.forEachIndexed { index, item ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable(enabled = index !in disabledIndices) {
+                                expanded.value = false
+                                onSelectedIndexChange(index)
+                            }
+                            .padding(horizontal = 20.dp, vertical = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            item,
+                            modifier = Modifier.weight(1f),
+                            color = if (index in disabledIndices) MiuixTheme.colorScheme.disabledOnSecondaryVariant
+                            else MiuixTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 fun Scaffold(modifier: Modifier = Modifier, containerColor: Color = MiuixTheme.colorScheme.background,
              topBar: @Composable () -> Unit = {}, content: @Composable (PaddingValues) -> Unit) {

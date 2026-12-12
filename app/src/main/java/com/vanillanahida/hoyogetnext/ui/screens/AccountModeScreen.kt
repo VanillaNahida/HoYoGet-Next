@@ -170,7 +170,7 @@ fun AccountModeScreen(vm: AppViewModel, onOpenWeb: (String, String) -> Unit) {
         }
 
         Card(Modifier.fillMaxWidth(), colors = CardDefaults.defaultColors(MiuixTheme.colorScheme.surfaceContainer.copy(alpha = com.vanillanahida.hoyogetnext.ui.theme.LocalCardAlpha.current)), onClick = {
-            onOpenWeb(BackendApi.TROUBLESHOOT_URL, "使用帮助")
+            onOpenWeb(BackendApi.DOCS_URL, "使用帮助")
         }) {
             Column(Modifier.padding(16.dp)) {
                 Text("使用帮助", style = MiuixTheme.textStyles.title4)

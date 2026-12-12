@@ -64,6 +64,8 @@ object PrefKeys {
     val accentColorMode = PrefKey("accentColorMode", 3)
     val updateVersion = PrefKey("updateVersion", -1)
     val ignoredVersions = PrefKey("ignoredVersions", "[]")
+    /** 公告与更新数据源，0 = CNB（默认），1 = GitHub。 */
+    val updateSource = PrefKey("updateSource", 0)
     val order = PrefKey("order", "{}")
     val bgImageVersion = PrefKey("bgImageVersion", 0)
     val jumpTarget = PrefKey("jumpTarget", "")

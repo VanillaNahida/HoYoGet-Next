@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -41,19 +42,24 @@ import com.vanillanahida.hoyogetnext.R
 import com.vanillanahida.hoyogetnext.core.AppGraph
 import com.vanillanahida.hoyogetnext.core.UserSettings
 import com.vanillanahida.hoyogetnext.net.BackendApi
-import com.vanillanahida.hoyogetnext.ui.components.ConfirmDialog
+import com.vanillanahida.hoyogetnext.ui.components.CachedNetImage
 import com.vanillanahida.hoyogetnext.ui.theme.AccentColor
 import com.vanillanahida.hoyogetnext.ui.theme.HoYoGetTheme
 import com.vanillanahida.hoyogetnext.ui.theme.ThemeMode
 import com.vanillanahida.hoyogetnext.ui.components.style.Card
 import com.vanillanahida.hoyogetnext.ui.components.style.Icon
 import com.vanillanahida.hoyogetnext.ui.components.style.IconButton
+import com.vanillanahida.hoyogetnext.ui.components.style.MenuPopup
 import com.vanillanahida.hoyogetnext.ui.components.style.Scaffold
 import com.vanillanahida.hoyogetnext.ui.components.style.Text
 import com.vanillanahida.hoyogetnext.ui.components.style.TopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.icons.useful.Back
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+private const val MAINTAINER_AVATAR = "https://q1.qlogo.cn/g?b=qq&nk=3051979160&s=640"
+private const val MAINTAINER_NAME = "香草味的纳西妲喵"
+private const val MAINTAINER_BIO = "珍贵的东西绝不会消失 ，因为奇迹与爱一直停留"
 
 /** 独立的「关于」页面：维护者信息、版本、链接与版权说明。 */
 class AboutActivity : ComponentActivity() {
@@ -86,7 +92,7 @@ class AboutActivity : ComponentActivity() {
 
     @Composable
     private fun AboutScreen(onBack: () -> Unit) {
-        val showPlaceholder = remember { mutableStateOf(false) }
+        val showGroups = remember { mutableStateOf(false) }
         val context = this
         Scaffold(
             containerColor = MiuixTheme.colorScheme.background,
@@ -171,15 +177,27 @@ class AboutActivity : ComponentActivity() {
                     EntryCard("GitHub 仓库", Modifier.weight(1f)) {
                         context.openUrl(BackendApi.GITHUB_REPO)
                     }
-                    EntryCard("维护者主页", Modifier.weight(1f)) {
-                        context.openUrl(BackendApi.MAINTAINER_URL)
+                    EntryCard("作者的B站主页", Modifier.weight(1f)) {
+                        context.openUrl(BackendApi.BILIBILI_SPACE)
                     }
                 }
                 Spacer(Modifier.height(10.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    EntryCard("用户协议", Modifier.weight(1f)) { showPlaceholder.value = true }
-                    EntryCard("隐私政策", Modifier.weight(1f)) { showPlaceholder.value = true }
+                    EntryCard("问题反馈", Modifier.weight(1f)) {
+                        context.openUrl(BackendApi.GITHUB_ISSUES)
+                    }
+                    // 菜单以这个 Box 为锚点，展开后右对齐到卡片右缘。
+                    Box(Modifier.weight(1f)) {
+                        EntryCard("加入QQ群", Modifier.fillMaxWidth()) { showGroups.value = true }
+                        MenuPopup(
+                            expanded = showGroups,
+                            items = BackendApi.QQ_GROUPS.map { it.name },
+                            onSelectedIndexChange = { context.openUrl(BackendApi.QQ_GROUPS[it].url) },
+                        )
+                    }
                 }
+                Spacer(Modifier.height(10.dp))
+                MaintainerCard()
                 Spacer(Modifier.height(18.dp))
 
                 InfoCard(
@@ -211,15 +229,6 @@ class AboutActivity : ComponentActivity() {
                 Spacer(Modifier.height(28.dp))
             }
         }
-        if (showPlaceholder.value) {
-            ConfirmDialog(
-                show = showPlaceholder,
-                title = "占位内容",
-                message = BackendApi.PLACEHOLDER_TEXT,
-                confirmText = "知道了",
-                onConfirm = { showPlaceholder.value = false },
-            )
-        }
     }
 
     @Composable
@@ -230,6 +239,34 @@ class AboutActivity : ComponentActivity() {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(title, style = MiuixTheme.textStyles.body1, textAlign = TextAlign.Center)
+            }
+        }
+    }
+
+    /** 维护者名片：QQ 头像走磁盘缓存（7 天内不重复联网），加载完成前显示昵称首字。 */
+    @Composable
+    private fun MaintainerCard() {
+        Card(Modifier.fillMaxWidth()) {
+            Row(
+                Modifier.fillMaxWidth().padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CachedNetImage(
+                    url = MAINTAINER_AVATAR,
+                    size = 56.dp,
+                    contentDescription = MAINTAINER_NAME + "的头像",
+                    fallbackText = MAINTAINER_NAME.take(1),
+                )
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(MAINTAINER_NAME, style = MiuixTheme.textStyles.title4)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        MAINTAINER_BIO,
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
+                }
             }
         }
     }

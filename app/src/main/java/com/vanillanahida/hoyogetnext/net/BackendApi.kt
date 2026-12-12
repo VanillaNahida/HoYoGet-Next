@@ -16,13 +16,26 @@ object BackendApi {
 
     const val SHARE_TEXT = "HoYoGet Next，一个快捷获取米家游戏抽卡分析链接的工具！"
     const val GITHUB_REPO = "https://github.com/VanillaNahida/HoYoGet-Next"
+    const val GITHUB_ISSUES = "https://github.com/VanillaNahida/HoYoGet-Next/issues"
     const val MAINTAINER_URL = "https://github.com/VanillaNahida"
+    const val BILIBILI_SPACE = "https://space.bilibili.com/1347891621"
 
-    // 兼容旧调用点：全部指向本地占位页
+    /** 使用文档与疑难解答（维护者站点）。 */
+    const val DOCS_URL = "https://www.xcnahida.cn/hoyoget-next-docs"
+    const val TROUBLESHOOT_URL = "https://www.xcnahida.cn/hoyoget-next-faq"
+
+    /** QQ 群：名称 + 加入链接。 */
+    data class QqGroup(val name: String, val url: String)
+
+    val QQ_GROUPS = listOf(
+        QqGroup("三群（195260107）", "https://qm.qq.com/q/sUmbgXcUTY"),
+        QqGroup("四群（1074471035）", "https://qm.qq.com/q/eGYIxyLRtu"),
+        QqGroup("五群（1064345563）", "https://qm.qq.com/q/z4x6TFpR4c"),
+    )
+
+    // 兼容旧调用点：其余入口仍指向本地占位页
     const val HOME_URL = PLACEHOLDER_URL
     const val DONATE_URL = PLACEHOLDER_URL
-    const val DOCS_URL = PLACEHOLDER_URL
-    const val TROUBLESHOOT_URL = PLACEHOLDER_URL
     const val FEEDBACK_URL = PLACEHOLDER_URL
     const val PRIVACY_URL = PLACEHOLDER_URL
     const val AGREEMENT_URL = PLACEHOLDER_URL
