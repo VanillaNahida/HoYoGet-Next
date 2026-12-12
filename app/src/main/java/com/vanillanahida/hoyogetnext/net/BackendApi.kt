@@ -5,7 +5,7 @@ import com.vanillanahida.hoyogetnext.core.JumpTarget
 import com.vanillanahida.hoyogetnext.core.UpdateInfo
 
 /**
- * 原版依赖 www.wyylkjs.com 的在线服务（公告/更新/教程/协议等）。
+ * 原版依赖原作者的在线服务（公告/更新/教程/协议等）。
  * 复刻版不再访问该站点：所有在线内容统一改为本地占位页，
  * 需要展示的入口（关于、协议等）由应用内页面承担。
  */

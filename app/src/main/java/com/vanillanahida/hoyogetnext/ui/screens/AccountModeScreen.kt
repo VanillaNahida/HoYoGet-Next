@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vanillanahida.hoyogetnext.core.GameRole
+import com.vanillanahida.hoyogetnext.net.BackendApi
 import com.vanillanahida.hoyogetnext.ui.components.copyToClipboard
 import com.vanillanahida.hoyogetnext.ui.components.NetImage
 import com.vanillanahida.hoyogetnext.ui.theme.LocalAccent
@@ -169,7 +170,7 @@ fun AccountModeScreen(vm: AppViewModel, onOpenWeb: (String, String) -> Unit) {
         }
 
         Card(Modifier.fillMaxWidth(), colors = CardDefaults.defaultColors(MiuixTheme.colorScheme.surfaceContainer.copy(alpha = com.vanillanahida.hoyogetnext.ui.theme.LocalCardAlpha.current)), onClick = {
-            onOpenWeb("https://www.wyylkjs.com/HoYoGet/docs/site/troubleshooting/", "使用帮助")
+            onOpenWeb(BackendApi.TROUBLESHOOT_URL, "使用帮助")
         }) {
             Column(Modifier.padding(16.dp)) {
                 Text("使用帮助", style = MiuixTheme.textStyles.title4)

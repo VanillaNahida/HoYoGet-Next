@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vanillanahida.hoyogetnext.core.Games
+import com.vanillanahida.hoyogetnext.net.BackendApi
 import com.vanillanahida.hoyogetnext.ui.components.copyToClipboard
 import com.vanillanahida.hoyogetnext.ui.theme.LocalAccent
 import com.vanillanahida.hoyogetnext.vm.AppViewModel
@@ -130,7 +131,7 @@ fun CloudModeScreen(vm: AppViewModel, onOpenCloud: (String, String) -> Unit) {
         }
 
         Card(Modifier.fillMaxWidth(), colors = com.vanillanahida.hoyogetnext.ui.components.appCardColors(), onClick = {
-            vm.openWeb("https://www.wyylkjs.com/HoYoGet/docs/site/troubleshooting/", "无法获取到链接？")
+            vm.openWeb(BackendApi.TROUBLESHOOT_URL, "无法获取到链接？")
         }) {
             Column(Modifier.padding(16.dp)) {
                 Text("无法获取到链接？", style = MiuixTheme.textStyles.title4)
