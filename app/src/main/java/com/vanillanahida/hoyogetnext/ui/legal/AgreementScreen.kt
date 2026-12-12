@@ -75,7 +75,7 @@ private const val READ_MILLIS = READ_SECONDS * 1000L
 
 /** 需要用户逐字复述的协议要点 */
 private const val RETELL_SUMMARY = "本软件仅本机保存账号凭证，不向维护者上传数据，也不向第三方提供账号信息，数据也仅保存在本地。"
-private const val RETELL_MAX_LENGTH = 30
+private const val RETELL_MAX_LENGTH = 50
 
 /**
  * 首次启动的用户协议 / 隐私政策阅读页。
