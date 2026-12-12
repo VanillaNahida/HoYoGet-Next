@@ -15,7 +15,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -141,6 +143,7 @@ fun SmsLoginDialog(vm: AppViewModel, onDismiss: () -> Unit) {
     var sending by remember { mutableStateOf(false) }
     var countdown by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val smsSignal by vm.smsSentSignal.collectAsStateWithLifecycle()
+    val phoneFocus = remember { FocusRequester() }
 
     // 发送成功后从 60 秒开始倒计时
     androidx.compose.runtime.LaunchedEffect(smsSignal) {
@@ -166,9 +169,10 @@ fun SmsLoginDialog(vm: AppViewModel, onDismiss: () -> Unit) {
             show.value = false
             onDismiss()
         },
+        autoFocusRequester = phoneFocus,
     ) {
         Column {
-            TextField(value = mobile, onValueChange = { mobile = it.filter { c -> c.isDigit() }.take(11) }, label = "手机号", keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Phone))
+            TextField(value = mobile, onValueChange = { mobile = it.filter { c -> c.isDigit() }.take(11) }, label = "手机号", modifier = Modifier.focusRequester(phoneFocus), keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Phone))
             Spacer(Modifier.height(8.dp))
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -217,6 +221,7 @@ fun PasswordLoginDialog(vm: AppViewModel, onDismiss: () -> Unit) {
     var submitting by remember { mutableStateOf(false) }
     var cool by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val aigis by vm.aigisChallenge.collectAsStateWithLifecycle()
+    val accountFocus = remember { FocusRequester() }
     androidx.compose.runtime.LaunchedEffect(aigis) {
         // 触发人机验证时关闭密码弹层，验证完成后由 ViewModel 继续登录
         if (aigis != null) {
@@ -241,9 +246,10 @@ fun PasswordLoginDialog(vm: AppViewModel, onDismiss: () -> Unit) {
             show.value = false
             onDismiss()
         },
+        autoFocusRequester = accountFocus,
     ) {
         Column {
-            TextField(value = account, onValueChange = { account = it }, label = "手机号/邮箱")
+            TextField(value = account, onValueChange = { account = it }, label = "手机号/邮箱", modifier = Modifier.focusRequester(accountFocus))
             Spacer(Modifier.height(8.dp))
             TextField(
                 value = password,
@@ -295,6 +301,7 @@ fun PasswordLoginDialog(vm: AppViewModel, onDismiss: () -> Unit) {
 fun CookiesLoginDialog(vm: AppViewModel, onDismiss: () -> Unit) {
     val show = remember { mutableStateOf(true) }
     var cookies by remember { mutableStateOf("") }
+    val cookiesFocus = remember { FocusRequester() }
 
     LoginInputDialog(
         backgroundColor = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surface,
@@ -305,9 +312,10 @@ fun CookiesLoginDialog(vm: AppViewModel, onDismiss: () -> Unit) {
             show.value = false
             onDismiss()
         },
+        autoFocusRequester = cookiesFocus,
     ) {
         Column {
-            TextField(value = cookies, onValueChange = { cookies = it }, label = "输入Cookies")
+            TextField(value = cookies, onValueChange = { cookies = it }, label = "输入Cookies", modifier = Modifier.focusRequester(cookiesFocus))
             Spacer(Modifier.height(8.dp))
             Text(
                 "示例：mid=xxxx;stoken=yyyy;",
