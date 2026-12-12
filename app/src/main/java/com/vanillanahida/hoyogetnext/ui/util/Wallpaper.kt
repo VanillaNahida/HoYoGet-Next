@@ -59,8 +59,8 @@ object Wallpaper {
                 target.failWrite(out)
                 throw error
             }
+            // 只更新明暗；随机壁纸不改变主题色（主题色保持用户选择的颜色）
             prefs.setNow(PrefKeys.bgImgDark, result.dark)
-            prefs.setNow(PrefKeys.bgImgColor, result.color)
             prefs.setNow(PrefKeys.bgImageVersion, prefs.get(PrefKeys.bgImageVersion) + 1)
             prefs.setNow(PrefKeys.wallpaperAt, System.currentTimeMillis())
             true

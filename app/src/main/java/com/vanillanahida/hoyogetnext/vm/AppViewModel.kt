@@ -600,7 +600,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 return@launch
             }
             if (!force && !com.vanillanahida.hoyogetnext.ui.util.Wallpaper.needsRefresh(context, prefs)) return@launch
-            com.vanillanahida.hoyogetnext.ui.util.Wallpaper.refresh(context, prefs)
+            // 拉取失败重试三次，仍失败就把外观回退为「跟随系统」，避免界面没有背景又停在背景模式
+            var ok = false
+            repeat(3) { attempt ->
+                ok = com.vanillanahida.hoyogetnext.ui.util.Wallpaper.refresh(context, prefs)
+                if (!ok && attempt < 2) kotlinx.coroutines.delay(1200)
+            }
+            if (!ok && com.vanillanahida.hoyogetnext.ui.theme.ThemeMode.of(prefs.get(PrefKeys.theme)) ==
+                com.vanillanahida.hoyogetnext.ui.theme.ThemeMode.Background
+            ) {
+                prefs.setNow(PrefKeys.theme, com.vanillanahida.hoyogetnext.ui.theme.ThemeMode.System.ordinal)
+                toast("随机壁纸获取失败，外观已回退为跟随系统")
+            }
         }
     }
 
