@@ -75,6 +75,7 @@ jobs:
           name=$(jq -r '.name // .tag_name' "$f")
           body=$(jq -r '.body // ""' "$f")
           prerelease=$(jq -r '.prerelease' "$f")
+          target=$(jq -r '.target_commitish // ""' "$f")
 
           # 找到或创建 CNB Release；tag 可能刚被镜像过去，创建失败就等一会儿重试
           release_id=""
@@ -87,10 +88,14 @@ jobs:
               break
             fi
             echo "CNB 上还没有 ${tag} 的 Release，尝试创建（第 ${attempt} 次）…"
-            payload=$(jq -n --arg t "$tag" --arg n "$name" --arg b "$body" --argjson p "$prerelease" \
-              '{tag_name: $t, name: $n, body: $b, prerelease: $p, make_latest: true}')
+            # 注意：CNB 的 make_latest 是字符串（"true"/"false"/"legacy"），不是布尔
+            payload=$(jq -n --arg t "$tag" --arg n "$name" --arg b "$body" \
+              --argjson p "$prerelease" --arg tc "$target" \
+              '{tag_name: $t, name: $n, body: $b, prerelease: $p, make_latest: "true"}
+               + (if $tc != "" then {target_commitish: $tc} else {} end)')
             if created=$(api -X POST -H 'Content-Type: application/json' -d "$payload" \
               "${CNB_API}/${CNB_REPO}/-/releases"); then
+              echo "创建响应：$(printf '%s' "$created" | head -c 500)"
               release_id=$(printf '%s' "$created" | jq -r '.id // empty')
               if [ -n "${release_id:-}" ]; then
                 break
