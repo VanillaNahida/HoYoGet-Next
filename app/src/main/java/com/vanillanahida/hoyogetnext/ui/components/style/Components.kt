@@ -278,13 +278,31 @@ fun TextField(value: String, onValueChange: (String) -> Unit, label: String,
 fun BasicComponent(title: String, summary: String? = null, modifier: Modifier = Modifier,
                    onClick: (() -> Unit)? = null, insideMargin: PaddingValues = PaddingValues(16.dp),
                    rightActions: @Composable RowScope.() -> Unit = {}) {
-    if (material) androidx.compose.material3.ListItem(
-        headlineContent = { androidx.compose.material3.Text(title) },
-        supportingContent = summary?.let { { androidx.compose.material3.Text(it) } },
-        trailingContent = { Row(content = rightActions) },
-        modifier = if (onClick == null) modifier else modifier.clickable(onClick = onClick),
-        colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = Color.Transparent))
-    else top.yukonga.miuix.kmp.basic.BasicComponent(title = title, summary = summary, modifier = modifier,
+    if (material) {
+        // 不用 ListItem：摘要是多行时 ListItem 会按 three-line 处理，把右侧内容顶对齐；
+        // 这里自己排一行，右侧内容始终垂直居中。
+        Row(
+            modifier = modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .then(if (onClick == null) Modifier else Modifier.clickable(onClick = onClick))
+                .padding(insideMargin),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+                androidx.compose.material3.Text(title, style = MaterialTheme.typography.bodyLarge)
+                if (summary != null) {
+                    androidx.compose.material3.Text(
+                        summary,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            Spacer(Modifier.width(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, content = rightActions)
+        }
+    } else top.yukonga.miuix.kmp.basic.BasicComponent(title = title, summary = summary, modifier = modifier,
         onClick = onClick, insideMargin = insideMargin, rightActions = rightActions)
 }
 

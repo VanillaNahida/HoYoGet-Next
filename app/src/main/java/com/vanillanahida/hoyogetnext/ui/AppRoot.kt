@@ -58,7 +58,9 @@ fun AppRoot(vm: AppViewModel, onAppReady: () -> Unit = {}) {
     val agreed by settings.privacyAgreed.collectAsStateWithLifecycle()
     var acceptedInSession by rememberSaveable { mutableStateOf(false) }
     var startupTasksStarted by remember { mutableStateOf(false) }
-    val showAgreement = prefsLoaded && !agreed && !acceptedInSession
+    // 冷启动时 privacyAgreed 的 StateFlow 可能还没收到首个值（此时还是默认 false），
+    // 只看它会导致协议页闪一下；改为优先读已落盘的快照。
+    val showAgreement = prefsLoaded && !agreed && settings.savedPrivacyAgreed() != true && !acceptedInSession
 
     var stack by rememberSaveable(stateSaver = RouteSaver) {
         mutableStateOf(listOf<Route>(Route.Main))

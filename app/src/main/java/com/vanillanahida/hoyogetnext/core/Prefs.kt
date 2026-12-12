@@ -87,19 +87,38 @@ class Prefs(private val context: Context, private val scope: CoroutineScope) {
     private val _loaded = MutableStateFlow(false)
     val loaded: StateFlow<Boolean> = _loaded.asStateFlow()
 
+    /**
+     * 当前快照。所有 [state] / [flow] 都从它派生：快照写入后各流会立即更新，
+     * 因此 [_loaded] 变为 true 时，已创建的流都已经拿到真实值，
+     * 冷启动第一帧不会再拿 [PrefKey.default] 渲染（协议页、默认主题闪一下）。
+     */
+    private val _data = MutableStateFlow<Preferences?>(null)
+
     init {
         scope.launch {
-            runCatching { store.data.first() }
-            _loaded.value = true
+            try {
+                store.data.collect { prefs ->
+                    _data.value = prefs
+                    _loaded.value = true
+                }
+            } finally {
+                // 读取出错时也要放行，否则界面会一直空着。
+                _loaded.value = true
+            }
         }
     }
 
     @Suppress("UNCHECKED_CAST")
-    fun <T : Any> flow(key: PrefKey<T>): Flow<T> = store.data.map { p -> read(p, key) }
+    fun <T : Any> flow(key: PrefKey<T>): Flow<T> =
+        _data.map { p -> if (p == null) key.default else read(p, key) }
 
     @Suppress("UNCHECKED_CAST")
     fun <T : Any> state(key: PrefKey<T>): StateFlow<T> =
         flow(key).stateIn(scope, SharingStarted.Eagerly, key.default)
+
+    /** 从已加载的快照取值；快照还没读到（冷启动极早期）时返回 null。 */
+    @Suppress("UNCHECKED_CAST")
+    fun <T : Any> loadedValue(key: PrefKey<T>): T? = _data.value?.let { read(it, key) }
 
     suspend fun <T : Any> get(key: PrefKey<T>): T = read(store.data.first(), key)
 

@@ -25,7 +25,13 @@ class UserSettings(private val prefs: Prefs, private val accounts: AccountReposi
     val bgImageVersion: StateFlow<Int> = prefs.state(PrefKeys.bgImageVersion)
     val jumpTarget: StateFlow<String> = prefs.state(PrefKeys.jumpTarget)
     val privacyAgreed: StateFlow<Boolean> = prefs.state(PrefKeys.privacyAgreed)
+
+    /** 已落盘的同意状态；冷启动时用它判断，避免协议页闪一下。 */
+    fun savedPrivacyAgreed(): Boolean? = prefs.loadedValue(PrefKeys.privacyAgreed)
     val defaultPage: StateFlow<Int> = prefs.state(PrefKeys.defaultPage)
+
+    /** 已落盘的默认页面；冷启动建 pager 时用它，避免先停在第一页。 */
+    fun savedDefaultPage(): Int? = prefs.loadedValue(PrefKeys.defaultPage)
     val adbExecMode: StateFlow<Int> = prefs.state(PrefKeys.adbExecMode)
     val adbExecMethod: StateFlow<Int> = prefs.state(PrefKeys.adbExecMethod)
     val showUrl: StateFlow<Boolean> = prefs.state(PrefKeys.showUrl)

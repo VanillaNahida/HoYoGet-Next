@@ -86,7 +86,9 @@ fun HomeScreen(
         }
     }
 
-    val pagerState = rememberPagerState(initialPage = defaultPage.coerceIn(0, 2)) { 3 }
+    // 冷启动时 defaultPage 的 StateFlow 可能还是默认值 0，直接用已落盘的快照决定起始页。
+    val pagerStartPage = (settings.savedDefaultPage() ?: defaultPage).coerceIn(0, 2)
+    val pagerState = rememberPagerState(initialPage = pagerStartPage) { 3 }
     val scope = rememberCoroutineScope()
     val showMore = remember { mutableStateOf(false) }
     val showSponsor = remember { mutableStateOf(false) }
