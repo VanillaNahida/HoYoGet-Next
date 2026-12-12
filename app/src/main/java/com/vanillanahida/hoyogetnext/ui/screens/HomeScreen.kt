@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import com.vanillanahida.hoyogetnext.net.BackendApi
+import com.vanillanahida.hoyogetnext.ui.components.AnnouncementSheet
 import com.vanillanahida.hoyogetnext.ui.components.LinkResultDialog
 import com.vanillanahida.hoyogetnext.ui.components.copyToClipboard
 import com.vanillanahida.hoyogetnext.ui.components.openUrl
@@ -285,52 +286,11 @@ fun HomeScreen(
         }
     }
 
-    SuperBottomSheet(
-        backgroundColor = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surface,
+    AnnouncementSheet(
         show = showAnnouncements,
-        title = "公告与消息",
-        onDismissRequest = { showAnnouncements.value = false },
-    ) {
-        Column(Modifier.padding(horizontal = 8.dp, vertical = 4.dp).height(320.dp)) {
-            val text = announcementText
-            when {
-                text.isNullOrBlank() && announcementLoading -> Box(
-                    Modifier.fillMaxWidth().padding(16.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        "正在获取公告……",
-                        style = MiuixTheme.textStyles.footnote1,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    )
-                }
-                text.isNullOrBlank() -> Text(
-                    "这里暂时空空如也\n去其他地方看看吧",
-                    style = MiuixTheme.textStyles.footnote1,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    modifier = Modifier.padding(16.dp),
-                )
-                else -> {
-                    val document = remember(text) {
-                        com.vanillanahida.hoyogetnext.ui.legal.MarkdownParser.parse(text)
-                    }
-                    CompositionLocalProvider(
-                        com.vanillanahida.hoyogetnext.ui.legal.LocalMarkdownLinkHandler provides
-                            { destination -> context.openUrl(destination) },
-                    ) {
-                        androidx.compose.foundation.lazy.LazyColumn(
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            items(document.blocks.size) { i ->
-                                com.vanillanahida.hoyogetnext.ui.legal.MarkdownBlockView(document.blocks[i])
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
+        text = announcementText,
+        loading = announcementLoading,
+    )
 
     LinkResultDialog(
         url = link?.url,

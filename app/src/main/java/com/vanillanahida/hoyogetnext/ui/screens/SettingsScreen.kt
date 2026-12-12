@@ -84,6 +84,8 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit, onOpenTerms: () -> Unit
     val donateTip by s.showDonateTip.collectAsStateWithLifecycle()
     val updateSource by s.updateSource.collectAsStateWithLifecycle()
     val defaultPage by s.defaultPage.collectAsStateWithLifecycle()
+    val announcementText by vm.announcementText.collectAsStateWithLifecycle()
+    val announcementLoading by vm.announcementLoading.collectAsStateWithLifecycle()
     val adbMethod by s.adbExecMethod.collectAsStateWithLifecycle()
     val adbCompat by s.adbExecMode.collectAsStateWithLifecycle()
     val accent = LocalAccent.current
@@ -97,6 +99,7 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit, onOpenTerms: () -> Unit
     var showColor by remember { mutableStateOf(false) }
     var showCustomUrl by remember { mutableStateOf(false) }
     var showJumpTarget by remember { mutableStateOf(false) }
+    val showAnnouncements = remember { mutableStateOf(false) }
     var updateText by remember { mutableStateOf("") }
 
     val rootView = androidx.compose.ui.platform.LocalView.current.rootView
@@ -330,7 +333,7 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit, onOpenTerms: () -> Unit
                     com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
                     SettingRow(title = "公告与消息", onClick = {
                         vm.loadAnnouncement()
-                        vm.toast("正在获取公告与消息……")
+                        showAnnouncements.value = true
                     })
                     com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
                     SuperDropdown(
@@ -409,6 +412,11 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit, onOpenTerms: () -> Unit
     if (showJumpTarget) {
         JumpTargetSheet(vm = vm, onDismiss = { showJumpTarget = false })
     }
+    com.vanillanahida.hoyogetnext.ui.components.AnnouncementSheet(
+        show = showAnnouncements,
+        text = announcementText,
+        loading = announcementLoading,
+    )
 }
 
 @Composable
