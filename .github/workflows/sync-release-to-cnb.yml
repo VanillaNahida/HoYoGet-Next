@@ -47,7 +47,29 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          api() { curl -sS -f -H "Authorization: Bearer ${CNB_TOKEN}" -H "Accept: application/json" "$@"; }
+          # 调 CNB API：成功输出响应体；失败把 HTTP 状态和响应体打到日志，方便定位
+          api() {
+            local resp code body
+            if ! resp=$(curl -sS -w '\n%{http_code}' \
+              -H "Authorization: Bearer ${CNB_TOKEN}" -H "Accept: application/json" "$@"); then
+              echo "curl 请求 CNB API 失败" >&2
+              return 1
+            fi
+            code=$(printf '%s' "$resp" | tail -n1)
+            body=$(printf '%s' "$resp" | sed '$d')
+            if [ "$code" -lt 200 ] || [ "$code" -ge 300 ]; then
+              echo "CNB API HTTP ${code}: $(printf '%s' "$body" | head -c 500)" >&2
+              return 1
+            fi
+            printf '%s' "$body"
+          }
+
+          # CNB API 必须显式带 Accept，否则 406（curl 默认的 */* 不被接受）
+          echo "探测 CNB 令牌："
+          curl -sS -o /dev/null -w 'GET /user -> HTTP %{http_code}\n' \
+            -H "Authorization: Bearer ${CNB_TOKEN}" -H 'Accept: application/json' \
+            "${CNB_API}/user" || echo "连接 CNB API 失败"
+
           f="${RUNNER_TEMP}/release.json"
           tag=$(jq -r '.tag_name' "$f")
           name=$(jq -r '.name // .tag_name' "$f")
@@ -57,23 +79,27 @@ jobs:
           # 找到或创建 CNB Release；tag 可能刚被镜像过去，创建失败就等一会儿重试
           release_id=""
           for attempt in 1 2 3 4 5; do
-            release_id=$(api "${CNB_API}/${CNB_REPO}/-/releases/tags/${tag}" 2>/dev/null | jq -r '.id // empty' || true)
+            if got=$(api "${CNB_API}/${CNB_REPO}/-/releases/tags/${tag}" 2>/dev/null); then
+              release_id=$(printf '%s' "$got" | jq -r '.id // empty')
+            fi
             if [ -n "${release_id:-}" ]; then
-              echo "CNB 上已有 ${tag} 的 Release"
+              echo "CNB 上已有 ${tag} 的 Release（id=${release_id}）"
               break
             fi
             echo "CNB 上还没有 ${tag} 的 Release，尝试创建（第 ${attempt} 次）…"
             payload=$(jq -n --arg t "$tag" --arg n "$name" --arg b "$body" --argjson p "$prerelease" \
               '{tag_name: $t, name: $n, body: $b, prerelease: $p, make_latest: true}')
-            release_id=$(api -X POST -H 'Content-Type: application/json' -d "$payload" \
-              "${CNB_API}/${CNB_REPO}/-/releases" 2>/dev/null | jq -r '.id // empty' || true)
-            if [ -n "${release_id:-}" ]; then
-              break
+            if created=$(api -X POST -H 'Content-Type: application/json' -d "$payload" \
+              "${CNB_API}/${CNB_REPO}/-/releases"); then
+              release_id=$(printf '%s' "$created" | jq -r '.id // empty')
+              if [ -n "${release_id:-}" ]; then
+                break
+              fi
             fi
             sleep 20
           done
           if [ -z "${release_id:-}" ]; then
-            echo "创建 CNB Release 失败：tag ${tag} 可能还没镜像到 CNB" >&2
+            echo "创建 CNB Release 失败，请看上面的 CNB API 报错（令牌权限 / tag 是否已镜像到 CNB）" >&2
             exit 1
           fi
           echo "CNB Release ID：${release_id}"

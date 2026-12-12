@@ -206,8 +206,8 @@ jobs:
         run: |
           set -euo pipefail
           # 这些推送由 GITHUB_TOKEN 完成，不会自动触发别的 workflow，这里手动触发
-          gh workflow run sync-to-cnb.yml --ref main \
-            || echo "触发镜像 workflow 失败，可稍后手动运行"
+          gh workflow run sync-to-cnb.yml --ref main 2>&1 \
+            || echo "⚠ 触发镜像 workflow 失败，可稍后手动运行"
           sleep 10
-          gh workflow run sync-release-to-cnb.yml --ref main -f tag="${TAG}" \
-            || echo "触发 CNB Release 同步失败，可稍后手动运行"
+          gh workflow run sync-release-to-cnb.yml --ref main -f tag="${TAG}" 2>&1 \
+            || echo "⚠ 触发 CNB Release 同步失败，可稍后手动运行"
