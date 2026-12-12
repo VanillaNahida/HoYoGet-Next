@@ -119,13 +119,15 @@ data class Announcement(
     val important: Boolean = false,
 )
 
-/** 更新信息。 */
+/** 更新信息，全部来自最新 Release。 */
 data class UpdateInfo(
-    val versionCode: Int,
+    /** 云端版本号，如 1.0.0（tag 去掉前缀 v）。 */
     val versionName: String,
+    /** Release 标签，如 v1.0.0。 */
+    val tag: String,
+    /** 制品直链，按「源地址」选 CNB / GitHub。 */
     val downloadUrl: String,
     val changelog: String,
-    val force: Boolean = false,
 )
 
 /** 公告与更新的数据源：默认 CNB（国内访问快），另一个是 GitHub。 */

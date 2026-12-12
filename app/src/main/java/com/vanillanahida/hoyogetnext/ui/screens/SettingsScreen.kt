@@ -350,7 +350,7 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit, onOpenTerms: () -> Unit
                     com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
                     SettingRow(title = "用户协议与隐私政策", onClick = onOpenTerms)
                     com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
-                    SettingRow(title = "给我们点个Star支持我们的开源软件", onClick = {
+                    SettingRow(title = "给我们点个Star！", onClick = {
                         runCatching {
                             context.startActivity(
                                 android.content.Intent(

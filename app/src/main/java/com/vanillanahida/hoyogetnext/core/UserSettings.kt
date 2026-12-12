@@ -43,7 +43,7 @@ class UserSettings(private val prefs: Prefs, private val accounts: AccountReposi
     fun setStarRailNoticeShown(v: Boolean) = prefs.set(PrefKeys.starRailNoticeShown, v)
     val showDonateTipSwitch: StateFlow<Boolean> = prefs.state(PrefKeys.showDonateTipSwitch)
     val getUrlCount: StateFlow<Int> = prefs.state(PrefKeys.getUrlCount)
-    val ignoreAppver: StateFlow<Int> = prefs.state(PrefKeys.ignoreAppver)
+    val ignoredVersion: StateFlow<String> = prefs.state(PrefKeys.ignoredVersion)
     val wxAppConfig: StateFlow<String> = prefs.state(PrefKeys.wxAppConfig)
     val updateSource: StateFlow<Int> = prefs.state(PrefKeys.updateSource)
     fun setUpdateSource(v: Int) = prefs.set(PrefKeys.updateSource, UpdateSource.of(v).value)

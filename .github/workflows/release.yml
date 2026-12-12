@@ -1,6 +1,6 @@
 # 打 tag（形如 v1.0.1-BETA）后自动：
 #   1. 按「tag 去掉 v」写 versionName、按编译时间（GMT+8）写 versionCode（只改本地构建用的副本）；
-#   2. 构建 Release APK，生成 CHANGELOG.md 与 update.json，一起作为 Release 资产发布；
+#   2. 构建 Release APK，连同生成的 CHANGELOG.md 一起作为 Release 资产发布；
 #   3. 触发 CNB 镜像与 Release 同步。
 # 注意：本 workflow 不会向仓库提交任何文件，App 从 Release 资产里读版本与更新内容。
 #
@@ -124,25 +124,6 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "dist/HoYoGet-Next-${name}.apk"
           ls -lh dist
 
-      - name: 生成 update.json
-        env:
-          TAG: ${{ steps.ver.outputs.tag }}
-          VERSION_NAME: ${{ steps.ver.outputs.name }}
-          VERSION_CODE: ${{ steps.ver.outputs.code }}
-        run: |
-          set -euo pipefail
-          apk="HoYoGet-Next-${VERSION_NAME}.apk"
-          cat > update.json <<EOF
-          {
-            "versionCode": ${VERSION_CODE},
-            "versionName": "${VERSION_NAME}",
-            "changelog": "CHANGELOG.md",
-            "download": "https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${apk}",
-            "downloadCnb": "https://cnb.cool/${GITHUB_REPOSITORY}/-/releases/download/${TAG}/${apk}"
-          }
-          EOF
-          cat update.json
-
       - name: 生成 CHANGELOG.md
         env:
           TAG: ${{ steps.ver.outputs.tag }}
@@ -180,7 +161,6 @@ jobs:
           files: |
             dist/*.apk
             CHANGELOG.md
-            update.json
           draft: false
           prerelease: false
 

@@ -50,7 +50,7 @@ object PrefKeys {
     val starRailNoticeShown = PrefKey("starRailNoticeShown", false)
     val wxAppConfig = PrefKey("wxAppConfig", "{}")
     val defaultPage = PrefKey("defaultPage", 0)
-    val ignoreAppver = PrefKey("ignoreAppver", 2004001)
+    val ignoredVersion = PrefKey("ignoredVersion", "")
     val ignoreShizukuver = PrefKey("ignoreShizukuver", 0)
     val ignoreMsgList = PrefKey("ignoreMsgList", "")
     val interfaceStyle = PrefKey("interfaceStyle", 0)

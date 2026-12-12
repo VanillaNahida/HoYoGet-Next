@@ -27,8 +27,6 @@ object BackendApi {
 
     /** 公告文件放在仓库里，按「源地址」设置从 CNB / GitHub 的 raw 地址读取。 */
     const val ANNOUNCEMENT_PATH = "announcements/main.md"
-    /** 版本清单放在仓库根目录，由发布 workflow 自动更新。 */
-    const val UPDATE_MANIFEST_PATH = "update.json"
     private const val CNB_RAW_BASE = "https://cnb.cool/VanillaNahida/HoYoGet-Next/-/git/raw/main/"
     private const val GITHUB_RAW_BASE = "https://raw.githubusercontent.com/VanillaNahida/HoYoGet-Next/main/"
 
@@ -42,16 +40,6 @@ object BackendApi {
         for (base in rawBases(source)) {
             val text = runCatching { Http.getText(base + ANNOUNCEMENT_PATH) }.getOrNull()
             if (!text.isNullOrBlank()) return text.trim()
-        }
-        return null
-    }
-
-    /** 读取版本清单；云端不存在或解析失败返回 null。 */
-    suspend fun fetchUpdateManifest(source: UpdateSource): org.json.JSONObject? {
-        for (base in rawBases(source)) {
-            val text = runCatching { Http.getText(base + UPDATE_MANIFEST_PATH) }.getOrNull() ?: continue
-            val json = runCatching { org.json.JSONObject(text) }.getOrNull() ?: continue
-            return json
         }
         return null
     }
@@ -74,8 +62,12 @@ object BackendApi {
     private suspend fun fetchLatestTag(source: UpdateSource): String? =
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             runCatching {
-                val base = if (source == UpdateSource.GITHUB) GITHUB_REPO else CNB_REPO_BASE
-                val req = okhttp3.Request.Builder().url("$base/releases/latest").get().build()
+                val url = if (source == UpdateSource.GITHUB) {
+                    "$GITHUB_REPO/releases/latest"
+                } else {
+                    "$CNB_REPO_BASE/-/releases/latest"
+                }
+                val req = okhttp3.Request.Builder().url(url).get().build()
                 Http.noRedirectClient.newCall(req).execute().use { resp ->
                     resp.header("Location").orEmpty()
                         .substringAfter("/releases/tag/", "")
@@ -131,31 +123,47 @@ object BackendApi {
     suspend fun announcements(appVer: Int, randomId: String, shizukuVer: Int): List<Announcement> = emptyList()
 
     /**
-     * 检查更新：云端没有版本清单、或版本号不高于本地时返回 null；
-     * 有新版本时返回带下载地址和 CHANGELOG.md 内容的 [UpdateInfo]。
+     * 检查更新：最新 Release 的 tag 去掉前缀 v 就是云端版本号，比本地新才返回 [UpdateInfo]。
+     * 下载地址按「源地址」直接指向该 Release 里的 APK 制品，更新内容取 Release 里的 CHANGELOG.md。
      */
-    suspend fun checkUpdate(currentCode: Int, source: UpdateSource): UpdateInfo? {
-        // 优先读最新 Release 里随包发布的 update.json / CHANGELOG.md（发布 workflow 不再向仓库提交文件）
-        val tag = fetchLatestTag(source)
-        val releaseManifest = tag?.let { fetchReleaseAsset(source, it, UPDATE_MANIFEST_PATH) }
-        val manifest = releaseManifest?.let { runCatching { org.json.JSONObject(it) }.getOrNull() }
-            ?: fetchUpdateManifest(source)   // 兼容旧方式：仓库 raw 里的 update.json
-            ?: return null
-        val code = manifest.optInt("versionCode", 0)
-        val name = manifest.optString("versionName", "").trim()
-        if (code <= currentCode || name.isBlank()) return null
-        val github = manifest.optString("download", "").trim()
-        val cnb = manifest.optString("downloadCnb", "").trim()
+    suspend fun checkUpdate(localVersionName: String, source: UpdateSource): UpdateInfo? {
+        val tag = fetchLatestTag(source) ?: return null
+        val remoteName = tag.removePrefix("v").trim()
+        if (remoteName.isBlank()) return null
+        if (compareVersions(remoteName, localVersionName) <= 0) return null
+        val apk = "HoYoGet-Next-${remoteName}.apk"
         val download = when (source) {
-            UpdateSource.CNB -> cnb.ifBlank { github }
-            UpdateSource.GITHUB -> github.ifBlank { cnb }
-        }.ifBlank { GITHUB_REPO + "/releases" }
-        val changelog = if (releaseManifest != null && tag != null) {
-            fetchReleaseAsset(source, tag, "CHANGELOG.md").orEmpty()
-        } else {
-            fetchChangelog(manifest.optString("changelog", "CHANGELOG.md"), source).orEmpty()
+            UpdateSource.GITHUB -> "${GITHUB_REPO}/releases/download/${tag}/${apk}"
+            UpdateSource.CNB -> "${CNB_REPO_BASE}/-/releases/download/${tag}/${apk}"
         }
-        return UpdateInfo(code, name, download, changelog)
+        val changelog = fetchReleaseAsset(source, tag, "CHANGELOG.md")
+            ?: fetchChangelog("CHANGELOG.md", source)
+            ?: ""
+        return UpdateInfo(remoteName, tag, download, changelog)
+    }
+
+    /**
+     * 版本号比较：返回值 > 0 表示 [a] 比 [b] 新。
+     * 支持 1.0.0 / 1.0.1-BETA 这类写法；数字部分相同时，不带后缀的正式版更新。
+     */
+    fun compareVersions(a: String, b: String): Int {
+        val ac = a.trim().substringBefore('-')
+        val asu = a.trim().substringAfter('-', "")
+        val bc = b.trim().substringBefore('-')
+        val bsu = b.trim().substringAfter('-', "")
+        val an = ac.split('.').map { it.takeWhile(Char::isDigit).toIntOrNull() ?: 0 }
+        val bn = bc.split('.').map { it.takeWhile(Char::isDigit).toIntOrNull() ?: 0 }
+        for (i in 0 until maxOf(an.size, bn.size)) {
+            val x = an.getOrElse(i) { 0 }
+            val y = bn.getOrElse(i) { 0 }
+            if (x != y) return x.compareTo(y)
+        }
+        return when {
+            asu.isEmpty() && bsu.isEmpty() -> 0
+            asu.isEmpty() -> 1
+            bsu.isEmpty() -> -1
+            else -> asu.compareTo(bsu)
+        }
     }
 
     /** 微信小程序配置：不再有在线来源。 */

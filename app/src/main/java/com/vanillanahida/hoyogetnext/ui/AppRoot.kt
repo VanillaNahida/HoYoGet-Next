@@ -10,6 +10,9 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -103,7 +106,7 @@ fun AppRoot(vm: AppViewModel, onAppReady: () -> Unit = {}) {
 
     val aigis by vm.aigisChallenge.collectAsStateWithLifecycle()
     val update by vm.update.collectAsStateWithLifecycle()
-    val ignoreVersion by settings.ignoreAppver.collectAsStateWithLifecycle()
+    val ignoreVersion by settings.ignoredVersion.collectAsStateWithLifecycle()
 
     val bgDark by settings.bgImgDark.collectAsStateWithLifecycle()
     val bgColor by settings.bgImgColor.collectAsStateWithLifecycle()
@@ -204,11 +207,11 @@ fun AppRoot(vm: AppViewModel, onAppReady: () -> Unit = {}) {
             }
         }
 
-        if (update != null && update!!.versionCode != ignoreVersion) {
+        if (update != null && update!!.versionName != ignoreVersion) {
             val info = update!!
-            val showDialog = remember(info.versionCode) { mutableStateOf(true) }
-            // 更新内容来自仓库里的 CHANGELOG.md，按 Markdown 渲染。
-            val changelogDoc = remember(info.versionCode, info.changelog) {
+            val showDialog = remember(info.versionName) { mutableStateOf(true) }
+            // 更新内容来自 Release 里的 CHANGELOG.md，按 Markdown 渲染。
+            val changelogDoc = remember(info.versionName, info.changelog) {
                 MarkdownParser.parse(info.changelog.ifBlank { "修复已知问题并提升稳定性。" })
             }
             com.vanillanahida.hoyogetnext.ui.components.style.SuperDialog(
@@ -222,8 +225,11 @@ fun AppRoot(vm: AppViewModel, onAppReady: () -> Unit = {}) {
                 },
             ) {
                 Column {
-                    CompositionLocalProvider(LocalMarkdownLinkHandler provides { dest -> context.openUrl(dest) }) {
-                        changelogDoc.blocks.forEach { block -> MarkdownBlockView(block) }
+                    // 更新内容可能很长，限制高度并允许滚动，保证底部按钮始终可点
+                    Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
+                        CompositionLocalProvider(LocalMarkdownLinkHandler provides { dest -> context.openUrl(dest) }) {
+                            changelogDoc.blocks.forEach { block -> MarkdownBlockView(block) }
+                        }
                     }
                     Spacer(Modifier.height(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

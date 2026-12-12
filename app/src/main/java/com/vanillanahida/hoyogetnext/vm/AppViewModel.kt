@@ -577,10 +577,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             if (manual) toast("正在检查更新……")
             val source = UpdateSource.of(prefs.get(PrefKeys.updateSource))
             val info = runCatching {
-                BackendApi.checkUpdate(com.vanillanahida.hoyogetnext.BuildConfig.VERSION_CODE, source)
+                BackendApi.checkUpdate(com.vanillanahida.hoyogetnext.BuildConfig.VERSION_NAME, source)
             }.getOrNull()
-            if (manual && info != null && prefs.get(PrefKeys.ignoreAppver) == info.versionCode) {
-                prefs.setNow(PrefKeys.ignoreAppver, -1)
+            if (manual && info != null && prefs.get(PrefKeys.ignoredVersion) == info.versionName) {
+                prefs.setNow(PrefKeys.ignoredVersion, "")
             }
             _update.value = info
             if (manual && info == null) toast("你已经是最新版啦！")
@@ -612,7 +612,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun dismissUpdate(ignore: Boolean) {
         val info = _update.value ?: return
         _update.value = null
-        if (ignore) prefs.set(PrefKeys.ignoreAppver, info.versionCode)
+        if (ignore) prefs.set(PrefKeys.ignoredVersion, info.versionName)
     }
 
     fun loadJumpTargets() {
