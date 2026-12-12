@@ -115,27 +115,19 @@ jobs:
 
           existing=$(api "${CNB_API}/${CNB_REPO}/-/releases/${release_id}" | jq -r '.assets[]?.name' || true)
 
-          jq -r '.assets[] | @base64' "$f" | while read -r raw; do
-            asset=$(printf '%s' "$raw" | base64 -d)
-            asset_name=$(printf '%s' "$asset" | jq -r '.name')
-            asset_url=$(printf '%s' "$asset" | jq -r '.url')
-            if printf '%s\n' "$existing" | grep -qxF "$asset_name"; then
-              echo "跳过已存在的资产：${asset_name}"
-              continue
-            fi
-            file="${RUNNER_TEMP}/${asset_name}"
-            echo "下载 ${asset_name} …"
-            curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/octet-stream" -o "$file" "$asset_url"
+          # 上传单个文件到 CNB Release（asset-upload-url → PUT → 确认），失败返回非 0
+          upload_asset() {
+            local name="$1" file="$2" size upload upload_url verify_url ok try code
             size=$(stat -c%s "$file")
             echo "本地大小：${size} 字节"
             upload=$(api -X POST -H 'Content-Type: application/json' \
-              -d "$(jq -n --arg n "$asset_name" --argjson s "$size" '{asset_name: $n, size: $s, overwrite: true}')" \
+              -d "$(jq -n --arg n "$name" --argjson s "$size" '{asset_name: $n, size: $s, overwrite: true}')" \
               "${CNB_API}/${CNB_REPO}/-/releases/${release_id}/asset-upload-url")
             upload_url=$(printf '%s' "$upload" | jq -r '.upload_url // empty')
             verify_url=$(printf '%s' "$upload" | jq -r '.verify_url // empty')
             if [ -z "$upload_url" ]; then
-              echo "获取上传地址失败：${asset_name}" >&2
-              exit 1
+              echo "获取上传地址失败：${name}" >&2
+              return 1
             fi
             echo "上传主机：$(printf '%s' "$upload_url" | sed -E 's#^https?://([^/]+).*#\1#')"
             ok=0
@@ -152,15 +144,48 @@ jobs:
               sleep 5
             done
             if [ "${ok}" -ne 1 ]; then
-              echo "上传失败：${asset_name}" >&2
-              exit 1
+              echo "上传失败：${name}" >&2
+              return 1
             fi
             if [ -n "$verify_url" ]; then
               api -X POST "$verify_url" > /dev/null
-              echo "已确认：${asset_name}"
+              echo "已确认：${name}"
             fi
-            echo "已同步资产：${asset_name}"
+            echo "已同步资产：${name}"
+          }
+
+          jq -r '.assets[] | @base64' "$f" | while read -r raw; do
+            asset=$(printf '%s' "$raw" | base64 -d)
+            asset_name=$(printf '%s' "$asset" | jq -r '.name')
+            asset_url=$(printf '%s' "$asset" | jq -r '.url')
+            if printf '%s\n' "$existing" | grep -qxF "$asset_name"; then
+              echo "跳过已存在的资产：${asset_name}"
+              continue
+            fi
+            file="${RUNNER_TEMP}/${asset_name}"
+            echo "下载 ${asset_name} …"
+            curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/octet-stream" -o "$file" "$asset_url"
+            upload_asset "$asset_name" "$file"
           done
+
+          # 附加：把原版 Shizuku 的最新安装包也镜像到 CNB Release（只改 CNB，GitHub 不动）
+          # 资产名固定为 Shizuku.apk，App 端据此拼出直链
+          echo "--- 同步 Shizuku 安装包 ---"
+          shizuku_asset="Shizuku.apk"
+          shizuku=$(gh api repos/RikkaApps/Shizuku/releases/latest 2>/dev/null || true)
+          shizuku_name=$(printf '%s' "$shizuku" | jq -r '[.assets[] | select(.name | ascii_downcase | endswith(".apk"))] | sort_by(.name) | last | .name // empty' 2>/dev/null || true)
+          shizuku_url=$(printf '%s' "$shizuku" | jq -r '[.assets[] | select(.name | ascii_downcase | endswith(".apk"))] | sort_by(.name) | last | .url // empty' 2>/dev/null || true)
+          if [ -z "$shizuku_name" ]; then
+            echo "没有取到 Shizuku 的安装包，跳过"
+          elif printf '%s\n' "$existing" | grep -qxF "$shizuku_asset"; then
+            echo "Shizuku 安装包已存在：${shizuku_asset}"
+          else
+            echo "下载 ${shizuku_name} …"
+            shizuku_file="${RUNNER_TEMP}/${shizuku_asset}"
+            curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/octet-stream" -o "$shizuku_file" "$shizuku_url"
+            upload_asset "$shizuku_asset" "$shizuku_file"
+          fi
+
           echo "--- CNB 上的附件 ---"
           api "${CNB_API}/${CNB_REPO}/-/releases/${release_id}" | jq -r '.assets[]? | "\(.name)  \(.size) 字节"' || true
           echo "同步完成"

@@ -17,11 +17,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import com.vanillanahida.hoyogetnext.adb.AdbCaptureService
 import com.vanillanahida.hoyogetnext.adb.CaptureState
 import com.vanillanahida.hoyogetnext.adb.Shell
@@ -29,11 +31,13 @@ import com.vanillanahida.hoyogetnext.net.BackendApi
 import com.vanillanahida.hoyogetnext.ui.components.InfoCard
 import com.vanillanahida.hoyogetnext.ui.components.SettingRow
 import com.vanillanahida.hoyogetnext.ui.components.copyToClipboard
+import com.vanillanahida.hoyogetnext.ui.components.openUrl
 import com.vanillanahida.hoyogetnext.ui.theme.LocalAccent
 import com.vanillanahida.hoyogetnext.vm.AppViewModel
 import com.vanillanahida.hoyogetnext.ui.components.style.Button
 import com.vanillanahida.hoyogetnext.ui.components.style.Card
 import com.vanillanahida.hoyogetnext.ui.components.style.Switch
+import com.vanillanahida.hoyogetnext.ui.components.style.SuperDialog
 import com.vanillanahida.hoyogetnext.ui.components.style.Text
 import com.vanillanahida.hoyogetnext.ui.components.style.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -55,6 +59,8 @@ fun AdbModeScreen(vm: AppViewModel, onOpenWeb: (String, String) -> Unit) {
     val accent = LocalAccent.current
     var showWhy by remember { mutableStateOf(false) }
     var showHelp by remember { mutableStateOf(false) }
+    var showInstallGuide by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
@@ -94,9 +100,9 @@ fun AdbModeScreen(vm: AppViewModel, onOpenWeb: (String, String) -> Unit) {
                         Text("前往 $manager", style = MiuixTheme.textStyles.button)
                     }
                     else -> Button(colors = com.vanillanahida.hoyogetnext.ui.components.style.ButtonDefaults.buttonColorsPrimary(), onClick = {
-                        onOpenWeb(BackendApi.SHIZUKU_DOWNLOAD, "下载 $manager")
+                        showInstallGuide = true
                     }, modifier = Modifier.fillMaxWidth()) {
-                        Text("下载 $manager", style = MiuixTheme.textStyles.button)
+                        Text("安装Shizuku", style = MiuixTheme.textStyles.button)
                     }
                 }
             }
@@ -114,8 +120,8 @@ fun AdbModeScreen(vm: AppViewModel, onOpenWeb: (String, String) -> Unit) {
                     )
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        TextButton(text = "前往浏览器下载", onClick = {
-                            onOpenWeb(BackendApi.SHIZUKU_DOWNLOAD, "下载 $manager")
+                        TextButton(text = "安装 Shizuku", onClick = {
+                            showInstallGuide = true
                         }, modifier = Modifier.weight(1f))
                         TextButton(text = "查看图文教程", onClick = {
                             onOpenWeb(BackendApi.TROUBLESHOOT_URL, "图文教程")
@@ -182,6 +188,12 @@ fun AdbModeScreen(vm: AppViewModel, onOpenWeb: (String, String) -> Unit) {
                     },
                 )
                 SettingRow(
+                    title = "安装Shizuku",
+                    summary = "官方安装包已同步到 CNB 镜像，方便国内下载",
+                    onClick = { showInstallGuide = true },
+                )
+                com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
+                SettingRow(
                     title = "为什么需要 $manager",
                     onClick = { showWhy = !showWhy },
                 )
@@ -232,6 +244,59 @@ fun AdbModeScreen(vm: AppViewModel, onOpenWeb: (String, String) -> Unit) {
                         HelpItem("4. 向我们反馈", "ADB 获取依赖于系统日志功能，由于设备系统和厂商优化的差异，部分机型可能无法成功获取。如果遇到无法解决的问题，欢迎向我们反馈")
                     }
                 }
+            }
+        }
+    }
+
+    if (showInstallGuide) {
+        ShizukuInstallDialog(
+            onDismiss = { showInstallGuide = false },
+            onDownload = {
+                showInstallGuide = false
+                // 先取最新 Release 的 tag，拿到 Shizuku 安装包直链；取不到就回退到下载页
+                vm.toast("正在获取下载地址……")
+                scope.launch {
+                    val tag = runCatching {
+                        BackendApi.latestReleaseTag(com.vanillanahida.hoyogetnext.core.UpdateSource.CNB)
+                    }.getOrNull()
+                    val url = if (tag != null) BackendApi.shizukuApkUrl(tag) else BackendApi.SHIZUKU_DOWNLOAD
+                    context.openUrl(url)
+                }
+            },
+        )
+    }
+}
+
+/** 未安装 Shizuku 时的安装指引：说明镜像来源，确认后跳转到 CNB 镜像的下载页。 */
+@Composable
+private fun ShizukuInstallDialog(onDismiss: () -> Unit, onDownload: () -> Unit) {
+    val show = remember { mutableStateOf(true) }
+    SuperDialog(
+        backgroundColor = MiuixTheme.colorScheme.surface,
+        show = show,
+        title = "您尚未安装Shizuku，要去安装吗？",
+        onDismissRequest = {
+            show.value = false
+            onDismiss()
+        },
+    ) {
+        Column {
+            Text(
+                "Shizuku官方仓库托管在GitHub上，为了方便国内用户访问下载，我们会把原版Shizuku同步到国内镜像仓库里。\n" +
+                    "如果您知悉，请点击去下载按钮跳转到下载页面下载Shizuku",
+                style = MiuixTheme.textStyles.footnote2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
+            Spacer(Modifier.height(14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                TextButton(text = "取消", onClick = {
+                    show.value = false
+                    onDismiss()
+                }, modifier = Modifier.weight(1f))
+                TextButton(text = "去下载", onClick = {
+                    show.value = false
+                    onDownload()
+                }, modifier = Modifier.weight(1f))
             }
         }
     }

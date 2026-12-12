@@ -114,7 +114,15 @@ object BackendApi {
     const val AGREEMENT_URL = PLACEHOLDER_URL
     const val UPDATE_CHECK_URL = PLACEHOLDER_URL
     const val UPDATE_AUTO_URL = PLACEHOLDER_URL
-    const val SHIZUKU_DOWNLOAD = PLACEHOLDER_URL
+    /** Shizuku 下载页（取不到直链时的回退）：发布 workflow 会把原版 Shizuku 的 APK 同步到 CNB 的 Release 里。 */
+    const val SHIZUKU_DOWNLOAD = "https://cnb.cool/VanillaNahida/HoYoGet-Next/-/releases/latest"
+
+    /** 最新 Release 的 tag（如 v1.0.0）；取不到返回 null。 */
+    suspend fun latestReleaseTag(source: UpdateSource): String? = fetchLatestTag(source)
+
+    /** Shizuku 安装包直链：workflow 同步时把它命名为固定的 [SHIZUKU_ASSET_NAME]。 */
+    const val SHIZUKU_ASSET_NAME = "Shizuku.apk"
+    fun shizukuApkUrl(tag: String): String = "$CNB_REPO_BASE/-/releases/download/$tag/$SHIZUKU_ASSET_NAME"
     const val SHIZUKU_UPDATE = PLACEHOLDER_URL
     const val WXAPP_CONFIG = PLACEHOLDER_URL
     const val UI_LAYOUT = PLACEHOLDER_URL
