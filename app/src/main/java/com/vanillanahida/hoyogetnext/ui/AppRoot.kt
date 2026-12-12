@@ -12,11 +12,13 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +33,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vanillanahida.hoyogetnext.net.BackendApi
 import com.vanillanahida.hoyogetnext.ui.components.copyToClipboard
 import com.vanillanahida.hoyogetnext.ui.components.openUrl
+import com.vanillanahida.hoyogetnext.ui.components.style.TextButton
+import com.vanillanahida.hoyogetnext.ui.legal.LocalMarkdownLinkHandler
+import com.vanillanahida.hoyogetnext.ui.legal.MarkdownBlockView
+import com.vanillanahida.hoyogetnext.ui.legal.MarkdownParser
 import com.vanillanahida.hoyogetnext.ui.screens.HomeScreen
 import com.vanillanahida.hoyogetnext.ui.screens.SettingsScreen
 import com.vanillanahida.hoyogetnext.ui.theme.HoYoGetTheme
@@ -76,6 +82,7 @@ fun AppRoot(vm: AppViewModel, onAppReady: () -> Unit = {}) {
             startupTasksStarted = true
             onAppReady()
             vm.checkUpdate()
+            vm.checkAnnouncement()
             kotlinx.coroutines.delay(1200)
             vm.refreshProfile(force = true)
         }
@@ -164,6 +171,37 @@ fun AppRoot(vm: AppViewModel, onAppReady: () -> Unit = {}) {
                 onValidate = { json -> vm.submitAigis(json) },
                 onCancel = { vm.cancelAigis() },
             )
+        }
+
+        val announcement by vm.announcement.collectAsStateWithLifecycle()
+        if (announcement != null) {
+            val text = announcement!!
+            val showAnnouncement = remember(text) { mutableStateOf(true) }
+            val document = remember(text) { MarkdownParser.parse(text) }
+            com.vanillanahida.hoyogetnext.ui.components.style.SuperDialog(
+                backgroundColor = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surface,
+                show = showAnnouncement,
+                title = "公告",
+                onDismissRequest = {
+                    showAnnouncement.value = false
+                    vm.dismissAnnouncement()
+                },
+            ) {
+                Column {
+                    CompositionLocalProvider(LocalMarkdownLinkHandler provides { dest -> context.openUrl(dest) }) {
+                        document.blocks.forEach { block -> MarkdownBlockView(block) }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    TextButton(
+                        text = "知道了",
+                        onClick = {
+                            showAnnouncement.value = false
+                            vm.dismissAnnouncement()
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
         }
 
         if (update != null && update!!.versionCode != ignoreVersion) {

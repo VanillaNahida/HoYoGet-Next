@@ -3,6 +3,7 @@ package com.vanillanahida.hoyogetnext.net
 import com.vanillanahida.hoyogetnext.core.Announcement
 import com.vanillanahida.hoyogetnext.core.JumpTarget
 import com.vanillanahida.hoyogetnext.core.UpdateInfo
+import com.vanillanahida.hoyogetnext.core.UpdateSource
 
 /**
  * 原版依赖原作者的在线服务（公告/更新/教程/协议等）。
@@ -23,6 +24,28 @@ object BackendApi {
     /** 使用文档与疑难解答（维护者站点）。 */
     const val DOCS_URL = "https://www.xcnahida.cn/hoyoget-next-docs"
     const val TROUBLESHOOT_URL = "https://www.xcnahida.cn/hoyoget-next-faq"
+
+    /** 公告文件放在仓库里，按「源地址」设置从 CNB / GitHub 的 raw 地址读取。 */
+    const val ANNOUNCEMENT_PATH = "announcements/main.md"
+    private const val CNB_RAW_BASE = "https://cnb.cool/VanillaNahida/HoYoGet-Next/-/git/raw/main/"
+    private const val GITHUB_RAW_BASE = "https://raw.githubusercontent.com/VanillaNahida/HoYoGet-Next/main/"
+
+    /** 读取公告：先读首选源，失败再回退到另一个源；两边都失败返回 null。 */
+    suspend fun fetchAnnouncement(source: UpdateSource): String? {
+        val preferred = if (source == UpdateSource.GITHUB) GITHUB_RAW_BASE else CNB_RAW_BASE
+        val fallback = if (source == UpdateSource.GITHUB) CNB_RAW_BASE else GITHUB_RAW_BASE
+        for (base in listOf(preferred, fallback)) {
+            val text = runCatching { Http.getText(base + ANNOUNCEMENT_PATH) }.getOrNull()
+            if (!text.isNullOrBlank()) return text.trim()
+        }
+        return null
+    }
+
+    /** 公告内容哈希，用来和本地缓存的哈希比较。 */
+    fun hashOf(text: String): String =
+        java.security.MessageDigest.getInstance("SHA-256")
+            .digest(text.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
 
     /** QQ 群：名称 + 加入链接。 */
     data class QqGroup(val name: String, val url: String)

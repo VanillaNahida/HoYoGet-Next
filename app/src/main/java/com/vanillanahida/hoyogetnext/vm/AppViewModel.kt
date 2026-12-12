@@ -18,6 +18,7 @@ import com.vanillanahida.hoyogetnext.core.GameRole
 import com.vanillanahida.hoyogetnext.core.GachaLink
 import com.vanillanahida.hoyogetnext.core.LinkSource
 import com.vanillanahida.hoyogetnext.core.PrefKeys
+import com.vanillanahida.hoyogetnext.core.UpdateSource
 import com.vanillanahida.hoyogetnext.core.UserAccount
 import com.vanillanahida.hoyogetnext.core.UserSettings
 import com.vanillanahida.hoyogetnext.net.BackendApi
@@ -59,6 +60,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _update = MutableStateFlow<com.vanillanahida.hoyogetnext.core.UpdateInfo?>(null)
     val update: StateFlow<com.vanillanahida.hoyogetnext.core.UpdateInfo?> = _update.asStateFlow()
+
+    /** 需要展示的公告正文；null 表示没有新公告。 */
+    private val _announcement = MutableStateFlow<String?>(null)
+    val announcement: StateFlow<String?> = _announcement.asStateFlow()
 
     private val _jumpTargets = MutableStateFlow<List<com.vanillanahida.hoyogetnext.core.JumpTarget>>(emptyList())
     val jumpTargets: StateFlow<List<com.vanillanahida.hoyogetnext.core.JumpTarget>> = _jumpTargets.asStateFlow()
@@ -560,6 +565,26 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val info = runCatching { BackendApi.checkUpdate(com.vanillanahida.hoyogetnext.BuildConfig.VERSION_CODE) }.getOrNull()
             _update.value = info
         }
+    }
+
+    /**
+     * 启动时拉取公告：缓存到本地，并与云端内容哈希比较；
+     * 哈希和上次缓存的不一致（公告有更新）才展示给用户。
+     */
+    fun checkAnnouncement() {
+        viewModelScope.launch {
+            val source = UpdateSource.of(prefs.get(PrefKeys.updateSource))
+            val text = runCatching { BackendApi.fetchAnnouncement(source) }.getOrNull() ?: return@launch
+            val hash = BackendApi.hashOf(text)
+            if (hash == prefs.get(PrefKeys.announcementHash)) return@launch
+            prefs.setNow(PrefKeys.announcementText, text)
+            prefs.setNow(PrefKeys.announcementHash, hash)
+            _announcement.value = text
+        }
+    }
+
+    fun dismissAnnouncement() {
+        _announcement.value = null
     }
 
     fun dismissUpdate(ignore: Boolean) {

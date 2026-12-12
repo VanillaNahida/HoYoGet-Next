@@ -66,6 +66,9 @@ object PrefKeys {
     val ignoredVersions = PrefKey("ignoredVersions", "[]")
     /** 公告与更新数据源，0 = CNB（默认），1 = GitHub。 */
     val updateSource = PrefKey("updateSource", 0)
+    /** 已缓存的公告正文与哈希，每次启动与云端对比，哈希变了才展示。 */
+    val announcementText = PrefKey("announcementText", "")
+    val announcementHash = PrefKey("announcementHash", "")
     val order = PrefKey("order", "{}")
     val bgImageVersion = PrefKey("bgImageVersion", 0)
     val jumpTarget = PrefKey("jumpTarget", "")
