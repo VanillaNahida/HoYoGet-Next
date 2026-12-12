@@ -54,24 +54,33 @@ jobs:
           body=$(jq -r '.body // ""' "$f")
           prerelease=$(jq -r '.prerelease' "$f")
 
-          release_id=$(api "${CNB_API}/${CNB_REPO}/-/releases/tags/${tag}" 2>/dev/null | jq -r '.id // empty' || true)
-          if [ -z "${release_id:-}" ]; then
-            echo "CNB 上还没有 ${tag} 的 Release，创建中…"
+          # 找到或创建 CNB Release；tag 可能刚被镜像过去，创建失败就等一会儿重试
+          release_id=""
+          for attempt in 1 2 3 4 5; do
+            release_id=$(api "${CNB_API}/${CNB_REPO}/-/releases/tags/${tag}" 2>/dev/null | jq -r '.id // empty' || true)
+            if [ -n "${release_id:-}" ]; then
+              echo "CNB 上已有 ${tag} 的 Release"
+              break
+            fi
+            echo "CNB 上还没有 ${tag} 的 Release，尝试创建（第 ${attempt} 次）…"
             payload=$(jq -n --arg t "$tag" --arg n "$name" --arg b "$body" --argjson p "$prerelease" \
               '{tag_name: $t, name: $n, body: $b, prerelease: $p, make_latest: true}')
             release_id=$(api -X POST -H 'Content-Type: application/json' -d "$payload" \
-              "${CNB_API}/${CNB_REPO}/-/releases" | jq -r '.id // empty')
-          else
-            echo "CNB 上已有 ${tag} 的 Release，更新说明…"
-            payload=$(jq -n --arg n "$name" --arg b "$body" '{name: $n, body: $b}')
-            api -X PATCH -H 'Content-Type: application/json' -d "$payload" \
-              "${CNB_API}/${CNB_REPO}/-/releases/${release_id}" > /dev/null
-          fi
+              "${CNB_API}/${CNB_REPO}/-/releases" 2>/dev/null | jq -r '.id // empty' || true)
+            if [ -n "${release_id:-}" ]; then
+              break
+            fi
+            sleep 20
+          done
           if [ -z "${release_id:-}" ]; then
-            echo "获取 CNB Release ID 失败" >&2
+            echo "创建 CNB Release 失败：tag ${tag} 可能还没镜像到 CNB" >&2
             exit 1
           fi
           echo "CNB Release ID：${release_id}"
+          # 名称与说明统一以 GitHub 为准（刚创建时也顺手写一遍）
+          payload=$(jq -n --arg n "$name" --arg b "$body" '{name: $n, body: $b}')
+          api -X PATCH -H 'Content-Type: application/json' -d "$payload" \
+            "${CNB_API}/${CNB_REPO}/-/releases/${release_id}" > /dev/null
 
           existing=$(api "${CNB_API}/${CNB_REPO}/-/releases/${release_id}" | jq -r '.assets[]?.name' || true)
 
