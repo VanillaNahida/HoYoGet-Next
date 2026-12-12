@@ -20,7 +20,7 @@ android {
         minSdk 24
         targetSdk 35
         versionCode 20261211
-        versionName '1.0.1-BETA'
+        versionName '1.0.0-BETA'
         vectorDrawables { useSupportLibrary true }
     }
 
