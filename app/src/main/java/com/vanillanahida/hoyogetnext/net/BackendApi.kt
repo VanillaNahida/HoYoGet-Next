@@ -65,6 +65,40 @@ object BackendApi {
         return null
     }
 
+    private const val CNB_REPO_BASE = "https://cnb.cool/VanillaNahida/HoYoGet-Next"
+
+    private fun otherSource(source: UpdateSource): UpdateSource =
+        if (source == UpdateSource.GITHUB) UpdateSource.CNB else UpdateSource.GITHUB
+
+    /** 读 releases/latest 的跳转地址，取出最新 Release 的 tag；没有 Release 时返回 null。 */
+    private suspend fun fetchLatestTag(source: UpdateSource): String? =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                val base = if (source == UpdateSource.GITHUB) GITHUB_REPO else CNB_REPO_BASE
+                val req = okhttp3.Request.Builder().url("$base/releases/latest").get().build()
+                Http.noRedirectClient.newCall(req).execute().use { resp ->
+                    resp.header("Location").orEmpty()
+                        .substringAfter("/releases/tag/", "")
+                        .trim()
+                        .takeIf { it.isNotBlank() }
+                }
+            }.getOrNull()
+        }
+
+    /** 读某个 Release 的资产（先首选源，再回退另一个源）。 */
+    private suspend fun fetchReleaseAsset(source: UpdateSource, tag: String, name: String): String? {
+        for (src in listOf(source, otherSource(source))) {
+            val url = if (src == UpdateSource.GITHUB) {
+                "$GITHUB_REPO/releases/download/$tag/$name"
+            } else {
+                "$CNB_REPO_BASE/-/releases/download/$tag/$name"
+            }
+            val text = runCatching { Http.getText(url) }.getOrNull()
+            if (!text.isNullOrBlank()) return text.trim()
+        }
+        return null
+    }
+
     /** 公告内容哈希，用来和本地缓存的哈希比较。 */
     fun hashOf(text: String): String =
         java.security.MessageDigest.getInstance("SHA-256")
@@ -101,7 +135,12 @@ object BackendApi {
      * 有新版本时返回带下载地址和 CHANGELOG.md 内容的 [UpdateInfo]。
      */
     suspend fun checkUpdate(currentCode: Int, source: UpdateSource): UpdateInfo? {
-        val manifest = fetchUpdateManifest(source) ?: return null
+        // 优先读最新 Release 里随包发布的 update.json / CHANGELOG.md（发布 workflow 不再向仓库提交文件）
+        val tag = fetchLatestTag(source)
+        val releaseManifest = tag?.let { fetchReleaseAsset(source, it, UPDATE_MANIFEST_PATH) }
+        val manifest = releaseManifest?.let { runCatching { org.json.JSONObject(it) }.getOrNull() }
+            ?: fetchUpdateManifest(source)   // 兼容旧方式：仓库 raw 里的 update.json
+            ?: return null
         val code = manifest.optInt("versionCode", 0)
         val name = manifest.optString("versionName", "").trim()
         if (code <= currentCode || name.isBlank()) return null
@@ -111,7 +150,11 @@ object BackendApi {
             UpdateSource.CNB -> cnb.ifBlank { github }
             UpdateSource.GITHUB -> github.ifBlank { cnb }
         }.ifBlank { GITHUB_REPO + "/releases" }
-        val changelog = fetchChangelog(manifest.optString("changelog", "CHANGELOG.md"), source).orEmpty()
+        val changelog = if (releaseManifest != null && tag != null) {
+            fetchReleaseAsset(source, tag, "CHANGELOG.md").orEmpty()
+        } else {
+            fetchChangelog(manifest.optString("changelog", "CHANGELOG.md"), source).orEmpty()
+        }
         return UpdateInfo(code, name, download, changelog)
     }
 

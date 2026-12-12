@@ -1,7 +1,8 @@
 # 打 tag（形如 v1.0.1-BETA）后自动：
-#   1. 按「tag 去掉 v」写 versionName、按编译时间（GMT+8）写 versionCode，改 app/build.gradle；
-#   2. 构建 Release APK → 生成 CHANGELOG.md → 发布 GitHub Release；
-#   3. 把版本行、update.json、CHANGELOG.md 回写到 main（应用启动时从这里读版本与更新内容）。
+#   1. 按「tag 去掉 v」写 versionName、按编译时间（GMT+8）写 versionCode（只改本地构建用的副本）；
+#   2. 构建 Release APK，生成 CHANGELOG.md 与 update.json，一起作为 Release 资产发布；
+#   3. 触发 CNB 镜像与 Release 同步。
+# 注意：本 workflow 不会向仓库提交任何文件，App 从 Release 资产里读版本与更新内容。
 #
 # 需要的 Secrets（可选，用于正式签名；不配置则回退 debug 签名）：
 #   KEYSTORE_BASE64          签名文件 .jks 的 base64
@@ -123,6 +124,25 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "dist/HoYoGet-Next-${name}.apk"
           ls -lh dist
 
+      - name: 生成 update.json
+        env:
+          TAG: ${{ steps.ver.outputs.tag }}
+          VERSION_NAME: ${{ steps.ver.outputs.name }}
+          VERSION_CODE: ${{ steps.ver.outputs.code }}
+        run: |
+          set -euo pipefail
+          apk="HoYoGet-Next-${VERSION_NAME}.apk"
+          cat > update.json <<EOF
+          {
+            "versionCode": ${VERSION_CODE},
+            "versionName": "${VERSION_NAME}",
+            "changelog": "CHANGELOG.md",
+            "download": "https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${apk}",
+            "downloadCnb": "https://cnb.cool/${GITHUB_REPOSITORY}/-/releases/download/${TAG}/${apk}"
+          }
+          EOF
+          cat update.json
+
       - name: 生成 CHANGELOG.md
         env:
           TAG: ${{ steps.ver.outputs.tag }}
@@ -160,44 +180,9 @@ jobs:
           files: |
             dist/*.apk
             CHANGELOG.md
+            update.json
           draft: false
           prerelease: false
-
-      - name: 回写版本号、update.json 与 CHANGELOG.md 到 main
-        env:
-          TAG: ${{ steps.ver.outputs.tag }}
-          VERSION_NAME: ${{ steps.ver.outputs.name }}
-          VERSION_CODE: ${{ steps.ver.outputs.code }}
-        run: |
-          set -euo pipefail
-          apk="HoYoGet-Next-${VERSION_NAME}.apk"
-          cat > "${RUNNER_TEMP}/update.json" <<EOF
-          {
-            "versionCode": ${VERSION_CODE},
-            "versionName": "${VERSION_NAME}",
-            "changelog": "CHANGELOG.md",
-            "download": "https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${apk}",
-            "downloadCnb": "https://cnb.cool/${GITHUB_REPOSITORY}/-/releases/download/${TAG}/${apk}"
-          }
-          EOF
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git fetch origin main
-          worktree="${RUNNER_TEMP}/main-checkout"
-          rm -rf "$worktree"
-          git worktree add --detach "$worktree" origin/main
-          cp CHANGELOG.md "${RUNNER_TEMP}/update.json" "$worktree/"
-          # 版本号同样写回 main 的 app/build.gradle，只改这两行，避免覆盖其他改动
-          sed -i -E "s/^([[:space:]]*)versionCode[[:space:]]+[0-9]+/\1versionCode ${VERSION_CODE}/" "$worktree/app/build.gradle"
-          sed -i -E "s/^([[:space:]]*)versionName[[:space:]]+['\"][^'\"]*['\"]/\1versionName '${VERSION_NAME}'/" "$worktree/app/build.gradle"
-          cd "$worktree"
-          git add CHANGELOG.md update.json app/build.gradle
-          if git diff --cached --quiet; then
-            echo "清单没有变化，跳过提交"
-          else
-            git commit -m "chore: 更新版本号与 CHANGELOG (${TAG})"
-            git push origin HEAD:main
-          fi
 
       - name: 触发 CNB 镜像与 Release 同步
         env:

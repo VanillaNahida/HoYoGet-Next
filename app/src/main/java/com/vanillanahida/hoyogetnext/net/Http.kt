@@ -84,6 +84,9 @@ object Http {
         exec(req)
     }
 
+    /** 不跟随跳转的客户端：用来读 releases/latest 的 Location 拿最新 tag。 */
+    val noRedirectClient: OkHttpClient = client.newBuilder().followRedirects(false).build()
+
     /** 读 raw 文本（公告 / 版本清单 / CHANGELOG）用的短超时客户端，避免回退源不可达时卡住。 */
     private val textClient: OkHttpClient = client.newBuilder()
         .connectTimeout(6, TimeUnit.SECONDS)

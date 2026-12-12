@@ -124,8 +124,10 @@ jobs:
               continue
             fi
             file="${RUNNER_TEMP}/${asset_name}"
-            curl -sSL -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/octet-stream" -o "$file" "$asset_url"
+            echo "下载 ${asset_name} …"
+            curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/octet-stream" -o "$file" "$asset_url"
             size=$(stat -c%s "$file")
+            echo "本地大小：${size} 字节"
             upload=$(api -X POST -H 'Content-Type: application/json' \
               -d "$(jq -n --arg n "$asset_name" --argjson s "$size" '{asset_name: $n, size: $s, overwrite: true}')" \
               "${CNB_API}/${CNB_REPO}/-/releases/${release_id}/asset-upload-url")
@@ -135,10 +137,30 @@ jobs:
               echo "获取上传地址失败：${asset_name}" >&2
               exit 1
             fi
-            curl -sS -X PUT -H 'Content-Type: application/octet-stream' --data-binary "@${file}" "$upload_url" > /dev/null
+            echo "上传主机：$(printf '%s' "$upload_url" | sed -E 's#^https?://([^/]+).*#\1#')"
+            ok=0
+            for try in 1 2 3; do
+              code=$(curl -sS -o "${RUNNER_TEMP}/put.out" -w '%{http_code}' -X PUT \
+                -H 'Content-Type: application/octet-stream' --data-binary "@${file}" "$upload_url")
+              echo "PUT 第 ${try} 次 -> HTTP ${code}"
+              if [ "${code}" -ge 200 ] && [ "${code}" -lt 300 ]; then
+                ok=1
+                break
+              fi
+              head -c 300 "${RUNNER_TEMP}/put.out" || true
+              echo
+              sleep 5
+            done
+            if [ "${ok}" -ne 1 ]; then
+              echo "上传失败：${asset_name}" >&2
+              exit 1
+            fi
             if [ -n "$verify_url" ]; then
               api -X POST "$verify_url" > /dev/null
+              echo "已确认：${asset_name}"
             fi
             echo "已同步资产：${asset_name}"
           done
+          echo "--- CNB 上的附件 ---"
+          api "${CNB_API}/${CNB_REPO}/-/releases/${release_id}" | jq -r '.assets[]? | "\(.name)  \(.size) 字节"' || true
           echo "同步完成"
