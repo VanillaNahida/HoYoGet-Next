@@ -72,7 +72,14 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit, onOpenTerms: () -> Unit
     val interfaceStyle by s.interfaceStyle.collectAsStateWithLifecycle()
     val theme by s.theme.collectAsStateWithLifecycle()
     val bgVersion by s.bgImageVersion.collectAsStateWithLifecycle()
-    val hasBackgroundImage = remember(context, bgVersion, theme) { BackgroundImage.hasImage(context) }
+    val imageSource by s.imageSource.collectAsStateWithLifecycle()
+    val hasBackgroundImage = remember(context, bgVersion, theme, imageSource) {
+        if (com.vanillanahida.hoyogetnext.core.ImageSource.of(imageSource) == com.vanillanahida.hoyogetnext.core.ImageSource.Custom) {
+            BackgroundImage.hasImage(context)
+        } else {
+            com.vanillanahida.hoyogetnext.ui.util.Wallpaper.hasImage(context)
+        }
+    }
     val accentValue by s.accentColor.collectAsStateWithLifecycle()
     val accentSource by s.accentSource.collectAsStateWithLifecycle()
     val accentMode by s.accentColorMode.collectAsStateWithLifecycle()
@@ -183,22 +190,44 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit, onOpenTerms: () -> Unit
                         selectedIndex = theme.coerceIn(0, 3),
                         title = "外观",
                         summary = "当前为「" + ThemeMode.of(theme).label + "」" +
-                            if (hasBackgroundImage) "" else " · 请先选择背景图片",
-                        disabledIndices = if (hasBackgroundImage) emptySet() else setOf(ThemeMode.Background.ordinal),
+                            if (hasBackgroundImage || imageSource != 1) "" else " · 请先选择背景图片",
+                        disabledIndices = if (imageSource == 1 && !hasBackgroundImage) setOf(ThemeMode.Background.ordinal) else emptySet(),
                         onSelectedIndexChange = {
-                            if (it != ThemeMode.Background.ordinal || BackgroundImage.hasImage(context)) s.setTheme(it)
+                            if (it != ThemeMode.Background.ordinal || hasBackgroundImage) s.setTheme(it)
                         },
                     )
                     com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
-                    SettingRow(
-                        title = "选择图片",
-                        summary = if (applyingBackground) "正在保存裁剪后的图片…"
-                            else if (theme == 3) "当前使用自定义背景图片，重新选择可裁剪替换"
-                            else "选择图片并确认裁剪后，切换到「跟随背景图片」",
-                        onClick = {
-                            if (!applyingBackground) pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    SuperDropdown(
+                        items = com.vanillanahida.hoyogetnext.core.ImageSource.entries.map { it.label },
+                        selectedIndex = com.vanillanahida.hoyogetnext.core.ImageSource.of(imageSource).ordinal,
+                        title = "图片源",
+                        summary = if (com.vanillanahida.hoyogetnext.core.ImageSource.of(imageSource) ==
+                            com.vanillanahida.hoyogetnext.core.ImageSource.Custom
+                        ) {
+                            "使用你自己选择的图片"
+                        } else {
+                            "每天自动更换一张随机壁纸"
+                        },
+                        onSelectedIndexChange = {
+                            s.setImageSource(it)
+                            vm.ensureWallpaper()
                         },
                     )
+                    // 只有图片源是「自定义图片」时才显示选择图片
+                    if (com.vanillanahida.hoyogetnext.core.ImageSource.of(imageSource) ==
+                        com.vanillanahida.hoyogetnext.core.ImageSource.Custom
+                    ) {
+                        com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
+                        SettingRow(
+                            title = "选择图片",
+                            summary = if (applyingBackground) "正在保存裁剪后的图片…"
+                                else if (theme == 3) "当前使用自定义背景图片，重新选择可裁剪替换"
+                                else "选择图片并确认裁剪后，切换到「跟随背景图片」",
+                            onClick = {
+                                if (!applyingBackground) pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                            },
+                        )
+                    }
                     com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
                     SettingRow(
                         title = "主题色",

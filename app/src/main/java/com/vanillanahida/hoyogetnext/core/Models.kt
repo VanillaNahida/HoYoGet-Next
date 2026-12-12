@@ -130,6 +130,16 @@ data class UpdateInfo(
     val changelog: String,
 )
 
+/** 背景图片源：内置随机壁纸 / 自定义图片。 */
+enum class ImageSource(val value: Int, val label: String) {
+    BuiltIn(0, "内置随机背景图"),
+    Custom(1, "自定义图片");
+
+    companion object {
+        fun of(v: Int): ImageSource = entries.getOrNull(v) ?: BuiltIn
+    }
+}
+
 /** 公告与更新的数据源：默认 CNB（国内访问快），另一个是 GitHub。 */
 enum class UpdateSource(val value: Int, val label: String) {
     CNB(0, "CNB"),

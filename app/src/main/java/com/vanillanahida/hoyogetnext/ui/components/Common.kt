@@ -62,7 +62,8 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         style = MiuixTheme.textStyles.footnote2,
-        color = MiuixTheme.colorScheme.onBackgroundVariant,
+        // 和卡片里的设置内容同色（其余地方用 onBackgroundVariant 会偏灰）
+        color = MiuixTheme.colorScheme.onSurface,
         modifier = modifier.padding(start = 28.dp, top = 18.dp, bottom = 6.dp),
     )
 }

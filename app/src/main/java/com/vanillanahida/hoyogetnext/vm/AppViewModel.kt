@@ -587,6 +587,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /**
+     * 内置随机背景图：图片源是「内置随机背景图」时按需刷新，缓存有效期一天。
+     * [force] 为 true 时忽略缓存直接换一张。
+     */
+    fun ensureWallpaper(force: Boolean = false) {
+        viewModelScope.launch {
+            val context = getApplication<Application>()
+            if (com.vanillanahida.hoyogetnext.core.ImageSource.of(prefs.get(PrefKeys.imageSource)) !=
+                com.vanillanahida.hoyogetnext.core.ImageSource.BuiltIn
+            ) {
+                return@launch
+            }
+            if (!force && !com.vanillanahida.hoyogetnext.ui.util.Wallpaper.needsRefresh(context, prefs)) return@launch
+            com.vanillanahida.hoyogetnext.ui.util.Wallpaper.refresh(context, prefs)
+        }
+    }
+
     /** 启动时拉取公告：和本地缓存的哈希比较，不一致（公告有更新）才弹窗展示。 */
     fun checkAnnouncement() {
         viewModelScope.launch {

@@ -86,6 +86,7 @@ fun AppRoot(vm: AppViewModel, onAppReady: () -> Unit = {}) {
             onAppReady()
             vm.checkUpdate()
             vm.checkAnnouncement()
+            vm.ensureWallpaper()
             kotlinx.coroutines.delay(1200)
             vm.refreshProfile(force = true)
         }
@@ -111,6 +112,7 @@ fun AppRoot(vm: AppViewModel, onAppReady: () -> Unit = {}) {
     val bgDark by settings.bgImgDark.collectAsStateWithLifecycle()
     val bgColor by settings.bgImgColor.collectAsStateWithLifecycle()
     val bgVersion by settings.bgImageVersion.collectAsStateWithLifecycle()
+    val imageSource by settings.imageSource.collectAsStateWithLifecycle()
     val requestedThemeMode = com.vanillanahida.hoyogetnext.ui.theme.ThemeMode.of(theme)
     val accentSource by settings.accentSource.collectAsStateWithLifecycle()
     val accentOverride = when (accentSource) {
@@ -120,12 +122,20 @@ fun AppRoot(vm: AppViewModel, onAppReady: () -> Unit = {}) {
         1 -> com.vanillanahida.hoyogetnext.ui.theme.WallpaperColor.accent(context)
         else -> null
     }
-    val bgBitmap = remember(bgVersion, theme) {
+    // 背景图按「图片源」取：内置随机壁纸读缓存文件，自定义图片读用户选的图
+    val bgBitmap = remember(bgVersion, theme, imageSource) {
         if (requestedThemeMode == com.vanillanahida.hoyogetnext.ui.theme.ThemeMode.Background) {
-            com.vanillanahida.hoyogetnext.ui.util.BackgroundImage.load(context)
+            if (com.vanillanahida.hoyogetnext.core.ImageSource.of(imageSource) == com.vanillanahida.hoyogetnext.core.ImageSource.Custom) {
+                com.vanillanahida.hoyogetnext.ui.util.BackgroundImage.load(context)
+            } else {
+                com.vanillanahida.hoyogetnext.ui.util.Wallpaper.load(context)
+            }
         } else null
     }
-    val missingBackground = requestedThemeMode == com.vanillanahida.hoyogetnext.ui.theme.ThemeMode.Background && bgBitmap == null
+    // 只有「自定义图片」没选图时才回退系统外观；内置壁纸还没下到时保持设置，等下载完成
+    val missingBackground = requestedThemeMode == com.vanillanahida.hoyogetnext.ui.theme.ThemeMode.Background &&
+        com.vanillanahida.hoyogetnext.core.ImageSource.of(imageSource) == com.vanillanahida.hoyogetnext.core.ImageSource.Custom &&
+        bgBitmap == null
     val themeMode = if (missingBackground) com.vanillanahida.hoyogetnext.ui.theme.ThemeMode.System else requestedThemeMode
     val effectiveAlpha = if (themeMode == com.vanillanahida.hoyogetnext.ui.theme.ThemeMode.Background) 1f - alphaBg else 1f - alphaNormal
     LaunchedEffect(theme, bgVersion, missingBackground) {

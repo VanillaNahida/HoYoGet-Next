@@ -94,6 +94,18 @@ object Http {
         .callTimeout(12, TimeUnit.SECONDS)
         .build()
 
+    /** 读二进制内容（内置随机背景图下载）。 */
+    suspend fun getBytes(url: String, headers: Map<String, String> = emptyMap()): ByteArray =
+        withContext(Dispatchers.IO) {
+            val req = Request.Builder().url(url).get().apply {
+                headers.forEach { (k, v) -> header(k, v) }
+            }.build()
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) throw HttpException(resp.code, "HTTP ${resp.code}")
+                resp.body?.bytes() ?: throw HttpException(resp.code, "empty body")
+            }
+        }
+
     suspend fun getText(url: String, headers: Map<String, String> = emptyMap()): String =
         withContext(Dispatchers.IO) {
             val req = Request.Builder().url(url).get().apply {

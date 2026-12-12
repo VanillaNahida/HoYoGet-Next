@@ -254,7 +254,6 @@ fun AdbModeScreen(vm: AppViewModel, onOpenWeb: (String, String) -> Unit) {
             onDownload = {
                 showInstallGuide = false
                 // 先取最新 Release 的 tag，拿到 Shizuku 安装包直链；取不到就回退到下载页
-                vm.toast("正在获取下载地址……")
                 scope.launch {
                     val tag = runCatching {
                         BackendApi.latestReleaseTag(com.vanillanahida.hoyogetnext.core.UpdateSource.CNB)

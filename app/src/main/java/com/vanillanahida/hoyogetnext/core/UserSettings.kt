@@ -23,6 +23,8 @@ class UserSettings(private val prefs: Prefs, private val accounts: AccountReposi
     val accentColor: StateFlow<Long> = prefs.state(PrefKeys.accentColor)
     val accentColorMode: StateFlow<Int> = prefs.state(PrefKeys.accentColorMode)
     val bgImageVersion: StateFlow<Int> = prefs.state(PrefKeys.bgImageVersion)
+    val imageSource: StateFlow<Int> = prefs.state(PrefKeys.imageSource)
+    fun setImageSource(v: Int) = prefs.set(PrefKeys.imageSource, ImageSource.of(v).value)
     val jumpTarget: StateFlow<String> = prefs.state(PrefKeys.jumpTarget)
     val privacyAgreed: StateFlow<Boolean> = prefs.state(PrefKeys.privacyAgreed)
 
