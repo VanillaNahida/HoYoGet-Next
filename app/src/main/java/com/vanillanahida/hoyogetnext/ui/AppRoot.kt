@@ -122,20 +122,37 @@ fun AppRoot(vm: AppViewModel, onAppReady: () -> Unit = {}) {
         1 -> com.vanillanahida.hoyogetnext.ui.theme.WallpaperColor.accent(context)
         else -> null
     }
-    // 背景图按「图片源」取：内置随机壁纸读缓存文件，自定义图片读用户选的图
-    val bgBitmap = remember(bgVersion, theme, imageSource) {
-        if (requestedThemeMode == com.vanillanahida.hoyogetnext.ui.theme.ThemeMode.Background) {
-            if (com.vanillanahida.hoyogetnext.core.ImageSource.of(imageSource) == com.vanillanahida.hoyogetnext.core.ImageSource.Custom) {
-                com.vanillanahida.hoyogetnext.ui.util.BackgroundImage.load(context)
-            } else {
-                com.vanillanahida.hoyogetnext.ui.util.Wallpaper.load(context)
+    // 背景图按「图片源」取：内置随机壁纸读缓存文件，自定义图片读用户选的图。
+    // 大图解码放到 IO 线程，避免主线程解码造成卡顿/掉帧。
+    val hasBackgroundFile = remember(bgVersion, imageSource) {
+        if (com.vanillanahida.hoyogetnext.core.ImageSource.of(imageSource) ==
+            com.vanillanahida.hoyogetnext.core.ImageSource.Custom
+        ) {
+            com.vanillanahida.hoyogetnext.ui.util.BackgroundImage.hasImage(context)
+        } else {
+            com.vanillanahida.hoyogetnext.ui.util.Wallpaper.hasImage(context)
+        }
+    }
+    val bgBitmap by androidx.compose.runtime.produceState<android.graphics.Bitmap?>(
+        initialValue = null,
+        bgVersion, theme, imageSource,
+    ) {
+        value = if (requestedThemeMode == com.vanillanahida.hoyogetnext.ui.theme.ThemeMode.Background) {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                if (com.vanillanahida.hoyogetnext.core.ImageSource.of(imageSource) ==
+                    com.vanillanahida.hoyogetnext.core.ImageSource.Custom
+                ) {
+                    com.vanillanahida.hoyogetnext.ui.util.BackgroundImage.load(context)
+                } else {
+                    com.vanillanahida.hoyogetnext.ui.util.Wallpaper.load(context)
+                }
             }
         } else null
     }
     // 只有「自定义图片」没选图时才回退系统外观；内置壁纸还没下到时保持设置，等下载完成
     val missingBackground = requestedThemeMode == com.vanillanahida.hoyogetnext.ui.theme.ThemeMode.Background &&
         com.vanillanahida.hoyogetnext.core.ImageSource.of(imageSource) == com.vanillanahida.hoyogetnext.core.ImageSource.Custom &&
-        bgBitmap == null
+        !hasBackgroundFile
     val themeMode = if (missingBackground) com.vanillanahida.hoyogetnext.ui.theme.ThemeMode.System else requestedThemeMode
     val effectiveAlpha = if (themeMode == com.vanillanahida.hoyogetnext.ui.theme.ThemeMode.Background) 1f - alphaBg else 1f - alphaNormal
     LaunchedEffect(theme, bgVersion, missingBackground) {
@@ -153,9 +170,10 @@ fun AppRoot(vm: AppViewModel, onAppReady: () -> Unit = {}) {
         androidx.compose.foundation.layout.Box(
             Modifier.fillMaxSize().background(top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.background),
         ) {
-            if (bgBitmap != null) {
+            val background = bgBitmap
+            if (background != null) {
                 androidx.compose.foundation.Image(
-                    bitmap = bgBitmap.asImageBitmap(),
+                    bitmap = background.asImageBitmap(),
                     contentDescription = null,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = androidx.compose.ui.layout.ContentScale.Crop,

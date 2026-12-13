@@ -9,6 +9,8 @@ import android.util.AtomicFile
 import com.vanillanahida.hoyogetnext.core.PrefKeys
 import com.vanillanahida.hoyogetnext.core.Prefs
 import com.vanillanahida.hoyogetnext.net.Http
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
 
@@ -35,11 +37,16 @@ object Wallpaper {
     }.getOrNull()
 
     /** 没有缓存、或缓存超过一天，就需要重新拉取。 */
-    suspend fun needsRefresh(context: Context, prefs: Prefs): Boolean =
+    suspend fun needsRefresh(context: Context, prefs: Prefs): Boolean = withContext(Dispatchers.IO) {
         !hasImage(context) || System.currentTimeMillis() - prefs.get(PrefKeys.wallpaperAt) > MAX_AGE_MS
+    }
 
-    /** 拉一张随机壁纸并缓存，同时更新背景明暗、主色和版本号；成功返回 true。 */
-    suspend fun refresh(context: Context, prefs: Prefs): Boolean = runCatching {
+    /**
+     * 拉一张随机壁纸并缓存，同时更新背景明暗和版本号；成功返回 true。
+     * 网络、解码、压缩和写盘全部放在 IO 线程，绝不阻塞主线程。
+     */
+    suspend fun refresh(context: Context, prefs: Prefs): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
         val json = JSONObject(Http.getText(API))
         val landscape = context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         val path = json.optString(if (landscape) "pc" else "mobile", "").trim()
@@ -67,5 +74,6 @@ object Wallpaper {
         } finally {
             bitmap.recycle()
         }
-    }.getOrDefault(false)
+        }.getOrDefault(false)
+    }
 }

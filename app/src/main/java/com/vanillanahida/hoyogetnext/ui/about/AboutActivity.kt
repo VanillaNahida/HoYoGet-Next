@@ -88,14 +88,20 @@ class AboutActivity : ComponentActivity() {
                 1 -> com.vanillanahida.hoyogetnext.ui.theme.WallpaperColor.accent(context)
                 else -> null
             }
-            val bgBitmap = remember(bgVersion, theme, imageSource) {
-                if (requestedMode == ThemeMode.Background) {
-                    if (com.vanillanahida.hoyogetnext.core.ImageSource.of(imageSource) ==
-                        com.vanillanahida.hoyogetnext.core.ImageSource.Custom
-                    ) {
-                        com.vanillanahida.hoyogetnext.ui.util.BackgroundImage.load(context)
-                    } else {
-                        com.vanillanahida.hoyogetnext.ui.util.Wallpaper.load(context)
+            // 大图解码放 IO 线程
+            val bgBitmap by androidx.compose.runtime.produceState<android.graphics.Bitmap?>(
+                initialValue = null,
+                bgVersion, theme, imageSource,
+            ) {
+                value = if (requestedMode == ThemeMode.Background) {
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        if (com.vanillanahida.hoyogetnext.core.ImageSource.of(imageSource) ==
+                            com.vanillanahida.hoyogetnext.core.ImageSource.Custom
+                        ) {
+                            com.vanillanahida.hoyogetnext.ui.util.BackgroundImage.load(context)
+                        } else {
+                            com.vanillanahida.hoyogetnext.ui.util.Wallpaper.load(context)
+                        }
                     }
                 } else null
             }
@@ -115,9 +121,10 @@ class AboutActivity : ComponentActivity() {
                 backgroundImage = themeMode == ThemeMode.Background && bgBitmap != null,
             ) {
                 Box(Modifier.fillMaxSize().background(MiuixTheme.colorScheme.background)) {
-                    if (bgBitmap != null) {
+                    val background = bgBitmap
+                    if (background != null) {
                         Image(
-                            bitmap = bgBitmap.asImageBitmap(),
+                            bitmap = background.asImageBitmap(),
                             contentDescription = null,
                             modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Crop,

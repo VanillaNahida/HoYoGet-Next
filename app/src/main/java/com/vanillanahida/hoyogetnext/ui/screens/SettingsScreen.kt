@@ -213,6 +213,17 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit, onOpenTerms: () -> Unit
                             vm.ensureWallpaper()
                         },
                     )
+                    // 只有图片源是「内置随机背景图」时才显示刷新按钮
+                    if (com.vanillanahida.hoyogetnext.core.ImageSource.of(imageSource) ==
+                        com.vanillanahida.hoyogetnext.core.ImageSource.BuiltIn
+                    ) {
+                        com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
+                        SettingRow(
+                            title = "刷新背景图",
+                            summary = "换一张随机壁纸（每天也会自动更换）",
+                            onClick = { vm.ensureWallpaper(force = true) },
+                        )
+                    }
                     // 只有图片源是「自定义图片」时才显示选择图片
                     if (com.vanillanahida.hoyogetnext.core.ImageSource.of(imageSource) ==
                         com.vanillanahida.hoyogetnext.core.ImageSource.Custom

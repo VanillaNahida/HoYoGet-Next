@@ -599,17 +599,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 return@launch
             }
             if (!force && !com.vanillanahida.hoyogetnext.ui.util.Wallpaper.needsRefresh(context, prefs)) return@launch
-            // 拉取失败重试三次，仍失败就把外观回退为「跟随系统」，避免界面没有背景又停在背景模式
+            if (force) toast("正在获取新的背景图……")
+            // 成功就停止；失败才重试，最多三次（之前每次都会拉三遍）
             var ok = false
-            repeat(3) { attempt ->
+            for (attempt in 1..3) {
                 ok = com.vanillanahida.hoyogetnext.ui.util.Wallpaper.refresh(context, prefs)
-                if (!ok && attempt < 2) kotlinx.coroutines.delay(1200)
+                if (ok) break
+                if (attempt < 3) kotlinx.coroutines.delay(1200)
             }
-            if (!ok && com.vanillanahida.hoyogetnext.ui.theme.ThemeMode.of(prefs.get(PrefKeys.theme)) ==
+            val backgroundMode = com.vanillanahida.hoyogetnext.ui.theme.ThemeMode.of(prefs.get(PrefKeys.theme)) ==
                 com.vanillanahida.hoyogetnext.ui.theme.ThemeMode.Background
-            ) {
-                prefs.setNow(PrefKeys.theme, com.vanillanahida.hoyogetnext.ui.theme.ThemeMode.System.ordinal)
-                toast("随机壁纸获取失败，外观已回退为跟随系统")
+            when {
+                ok -> if (force) toast("已更换背景图")
+                // 自动刷新失败：避免界面没有背景又停在背景模式
+                !force && backgroundMode -> {
+                    prefs.setNow(PrefKeys.theme, com.vanillanahida.hoyogetnext.ui.theme.ThemeMode.System.ordinal)
+                    toast("随机壁纸获取失败，外观已回退为跟随系统")
+                }
+                force -> toast("背景图获取失败，请稍后重试")
             }
         }
     }
