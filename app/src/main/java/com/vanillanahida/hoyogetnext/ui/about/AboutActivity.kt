@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -68,18 +69,68 @@ class AboutActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val settings = remember { UserSettings(AppGraph.prefs, AppGraph.accounts) }
+            val context = androidx.compose.ui.platform.LocalContext.current
             val interfaceStyle by settings.interfaceStyle.collectAsStateWithLifecycle()
             val theme by settings.theme.collectAsStateWithLifecycle()
             val accent by settings.accentColor.collectAsStateWithLifecycle()
             val alphaNormal by settings.cardAlphaNormal.collectAsStateWithLifecycle()
             val alphaBg by settings.cardAlphaBgimg.collectAsStateWithLifecycle()
+            val bgDark by settings.bgImgDark.collectAsStateWithLifecycle()
+            val bgColor by settings.bgImgColor.collectAsStateWithLifecycle()
+            val bgVersion by settings.bgImageVersion.collectAsStateWithLifecycle()
+            val imageSource by settings.imageSource.collectAsStateWithLifecycle()
+            val accentSource by settings.accentSource.collectAsStateWithLifecycle()
+
+            // 和主界面保持一致：背景图、明暗、强调色来源都跟随设置
+            val requestedMode = ThemeMode.of(theme)
+            val accentOverride = when (accentSource) {
+                0 -> if (bgColor != 0L) Color(bgColor) else null
+                1 -> com.vanillanahida.hoyogetnext.ui.theme.WallpaperColor.accent(context)
+                else -> null
+            }
+            val bgBitmap = remember(bgVersion, theme, imageSource) {
+                if (requestedMode == ThemeMode.Background) {
+                    if (com.vanillanahida.hoyogetnext.core.ImageSource.of(imageSource) ==
+                        com.vanillanahida.hoyogetnext.core.ImageSource.Custom
+                    ) {
+                        com.vanillanahida.hoyogetnext.ui.util.BackgroundImage.load(context)
+                    } else {
+                        com.vanillanahida.hoyogetnext.ui.util.Wallpaper.load(context)
+                    }
+                } else null
+            }
+            val missingBackground = requestedMode == ThemeMode.Background &&
+                com.vanillanahida.hoyogetnext.core.ImageSource.of(imageSource) ==
+                com.vanillanahida.hoyogetnext.core.ImageSource.Custom &&
+                bgBitmap == null
+            val themeMode = if (missingBackground) ThemeMode.System else requestedMode
+            val effectiveAlpha = if (themeMode == ThemeMode.Background) 1f - alphaBg else 1f - alphaNormal
             HoYoGetTheme(
                 interfaceStyle = com.vanillanahida.hoyogetnext.ui.theme.InterfaceStyle.of(interfaceStyle),
-                mode = ThemeMode.of(theme),
+                mode = themeMode,
                 accent = AccentColor.of(accent),
-                cardAlpha = if (theme == 3) 1f - alphaBg else 1f - alphaNormal,
+                cardAlpha = effectiveAlpha,
+                darkOverride = if (themeMode == ThemeMode.Background) bgDark else null,
+                accentOverride = accentOverride,
+                backgroundImage = themeMode == ThemeMode.Background && bgBitmap != null,
             ) {
-                AboutScreen(onBack = { finish() })
+                Box(Modifier.fillMaxSize().background(MiuixTheme.colorScheme.background)) {
+                    if (bgBitmap != null) {
+                        Image(
+                            bitmap = bgBitmap.asImageBitmap(),
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop,
+                        )
+                        // 和主界面同一层蒙版，保证文字对比度一致
+                        Box(
+                            Modifier.fillMaxSize().background(
+                                if (bgDark) Color(0x66000000) else Color(0x55FFFFFF),
+                            ),
+                        )
+                    }
+                    AboutScreen(onBack = { finish() })
+                }
             }
         }
     }
@@ -95,9 +146,12 @@ class AboutActivity : ComponentActivity() {
         val showGroups = remember { mutableStateOf(false) }
         val context = this
         Scaffold(
-            containerColor = MiuixTheme.colorScheme.background,
+            // 透明容器，露出下面的背景图（和主页 / 设置页一致）
+            containerColor = androidx.compose.ui.graphics.Color.Transparent,
             topBar = {
                 TopAppBar(
+                    // 透明标题栏，露出背景图（和主页 / 设置页一致）
+                    color = androidx.compose.ui.graphics.Color.Transparent,
                     title = "关于本应用",
                     navigationIcon = {
                         IconButton(onClick = onBack) {
@@ -233,7 +287,11 @@ class AboutActivity : ComponentActivity() {
 
     @Composable
     private fun EntryCard(title: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-        Card(modifier = modifier, onClick = onClick) {
+        Card(
+            modifier = modifier,
+            colors = com.vanillanahida.hoyogetnext.ui.components.appCardColors(),
+            onClick = onClick,
+        ) {
             Column(
                 Modifier.fillMaxWidth().padding(vertical = 18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -246,7 +304,10 @@ class AboutActivity : ComponentActivity() {
     /** 维护者名片：QQ 头像走磁盘缓存（7 天内不重复联网），加载完成前显示昵称首字。 */
     @Composable
     private fun MaintainerCard() {
-        Card(Modifier.fillMaxWidth()) {
+        Card(
+            Modifier.fillMaxWidth(),
+            colors = com.vanillanahida.hoyogetnext.ui.components.appCardColors(),
+        ) {
             Row(
                 Modifier.fillMaxWidth().padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -273,7 +334,10 @@ class AboutActivity : ComponentActivity() {
 
     @Composable
     private fun InfoCard(title: String, body: String) {
-        Card(Modifier.fillMaxWidth()) {
+        Card(
+            Modifier.fillMaxWidth(),
+            colors = com.vanillanahida.hoyogetnext.ui.components.appCardColors(),
+        ) {
             Column(Modifier.padding(16.dp)) {
                 Text(title, style = MiuixTheme.textStyles.title4)
                 Spacer(Modifier.height(8.dp))

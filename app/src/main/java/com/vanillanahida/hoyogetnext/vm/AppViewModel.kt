@@ -579,9 +579,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val info = runCatching {
                 BackendApi.checkUpdate(com.vanillanahida.hoyogetnext.BuildConfig.VERSION_NAME, source)
             }.getOrNull()
-            if (manual && info != null && prefs.get(PrefKeys.ignoredVersion) == info.versionName) {
-                prefs.setNow(PrefKeys.ignoredVersion, "")
-            }
+            // 手动检查一定展示弹窗：清掉当天的「取消」记录
+            if (manual && info != null) prefs.setNow(PrefKeys.updateDismissedAt, 0L)
             _update.value = info
             if (manual && info == null) toast("你已经是最新版啦！")
         }
@@ -637,10 +636,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         return text
     }
 
-    fun dismissUpdate(ignore: Boolean) {
-        val info = _update.value ?: return
+    /** [dismissForToday] 为 true 表示点了「取消」：当天不再自动提示，跨天恢复。 */
+    fun dismissUpdate(dismissForToday: Boolean) {
         _update.value = null
-        if (ignore) prefs.set(PrefKeys.ignoredVersion, info.versionName)
+        if (dismissForToday) prefs.set(PrefKeys.updateDismissedAt, System.currentTimeMillis())
     }
 
     fun loadJumpTargets() {

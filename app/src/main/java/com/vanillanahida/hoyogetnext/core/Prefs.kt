@@ -50,7 +50,8 @@ object PrefKeys {
     val starRailNoticeShown = PrefKey("starRailNoticeShown", false)
     val wxAppConfig = PrefKey("wxAppConfig", "{}")
     val defaultPage = PrefKey("defaultPage", 0)
-    val ignoredVersion = PrefKey("ignoredVersion", "")
+    /** 更新弹窗被「取消」的时间戳；同一天内不再弹，跨天恢复。 */
+    val updateDismissedAt = PrefKey("updateDismissedAt", 0L)
     val ignoreShizukuver = PrefKey("ignoreShizukuver", 0)
     val ignoreMsgList = PrefKey("ignoreMsgList", "")
     val interfaceStyle = PrefKey("interfaceStyle", 1)

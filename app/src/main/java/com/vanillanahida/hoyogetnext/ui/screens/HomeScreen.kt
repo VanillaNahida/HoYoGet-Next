@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
@@ -124,18 +126,32 @@ fun HomeScreen(
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = {
-            TopAppBar(
-                color = androidx.compose.ui.graphics.Color.Transparent,
-                title = greeting,
-                actions = {
-                    IconButton(onClick = onOpenSettings) {
-                        Icon(MiuixIcons.Useful.Settings, contentDescription = "设置", modifier = Modifier.size(22.dp))
-                    }
-                    IconButton(onClick = { showMore.value = true }) {
-                        Icon(MiuixIcons.Useful.More, contentDescription = "更多", modifier = Modifier.size(22.dp))
-                    }
-                },
-            )
+            // 问候语里的昵称可能很长：单行显示，超出宽度时自动横向滚动
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    // 状态栏下再留一点空隙，避免标题贴着状态栏
+                    .padding(top = 10.dp)
+                    .height(56.dp)
+                    .padding(start = 20.dp, end = 4.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = greeting,
+                    style = MiuixTheme.textStyles.title4,
+                    maxLines = 1,
+                    modifier = Modifier
+                        .weight(1f)
+                        .basicMarquee(),
+                )
+                IconButton(onClick = onOpenSettings) {
+                    Icon(MiuixIcons.Useful.Settings, contentDescription = "设置", modifier = Modifier.size(22.dp))
+                }
+                IconButton(onClick = { showMore.value = true }) {
+                    Icon(MiuixIcons.Useful.More, contentDescription = "更多", modifier = Modifier.size(22.dp))
+                }
+            }
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {

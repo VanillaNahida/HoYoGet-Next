@@ -1,6 +1,7 @@
 package com.vanillanahida.hoyogetnext.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -98,7 +99,13 @@ fun AccountModeScreen(vm: AppViewModel, onOpenWeb: (String, String) -> Unit) {
                         }
                         Spacer(Modifier.size(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(current.nickname, style = MiuixTheme.textStyles.title4, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            // 昵称过长时自动横向滚动，而不是直接截断
+                            Text(
+                                current.nickname,
+                                style = MiuixTheme.textStyles.title4,
+                                maxLines = 1,
+                                modifier = Modifier.basicMarquee(),
+                            )
                             Text(
                                 if (current.mysUid.isBlank()) "米游社 UID 未知" else "UID " + current.mysUid,
                                 style = MiuixTheme.textStyles.footnote2,

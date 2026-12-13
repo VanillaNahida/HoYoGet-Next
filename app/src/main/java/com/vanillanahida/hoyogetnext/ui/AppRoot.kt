@@ -107,7 +107,7 @@ fun AppRoot(vm: AppViewModel, onAppReady: () -> Unit = {}) {
 
     val aigis by vm.aigisChallenge.collectAsStateWithLifecycle()
     val update by vm.update.collectAsStateWithLifecycle()
-    val ignoreVersion by settings.ignoredVersion.collectAsStateWithLifecycle()
+    val updateDismissedAt by settings.updateDismissedAt.collectAsStateWithLifecycle()
 
     val bgDark by settings.bgImgDark.collectAsStateWithLifecycle()
     val bgColor by settings.bgImgColor.collectAsStateWithLifecycle()
@@ -217,7 +217,8 @@ fun AppRoot(vm: AppViewModel, onAppReady: () -> Unit = {}) {
             }
         }
 
-        if (update != null && update!!.versionName != ignoreVersion) {
+        // 点过「取消」后当天内不再自动提示，跨天恢复
+        if (update != null && !com.vanillanahida.hoyogetnext.core.isSameDay(updateDismissedAt, System.currentTimeMillis())) {
             val info = update!!
             val showDialog = remember(info.versionName) { mutableStateOf(true) }
             // 更新内容来自 Release 里的 CHANGELOG.md，按 Markdown 渲染。
@@ -253,7 +254,7 @@ fun AppRoot(vm: AppViewModel, onAppReady: () -> Unit = {}) {
                             modifier = Modifier.weight(1f),
                         )
                         TextButton(
-                            text = "忽略此版本",
+                            text = "取消",
                             onClick = {
                                 showDialog.value = false
                                 vm.dismissUpdate(true)

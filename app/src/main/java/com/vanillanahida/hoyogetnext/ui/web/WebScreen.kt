@@ -261,19 +261,19 @@ fun WebScreen(
 }
 
 /**
- * 用系统默认浏览器打开链接：先限定浏览器类应用（避免被 GitHub 之类的 App 接管），
- * 失败再退回普通 ACTION_VIEW。两步都失败时返回 false，由调用方提示。
+ * 用浏览器打开链接：优先普通的 ACTION_VIEW，交给用户在系统设置里选定的默认浏览器；
+ * 只有系统找不到默认浏览器时才退回「浏览器类应用」。两步都失败时返回 false，由调用方提示。
  */
 private fun openInBrowser(context: android.content.Context, url: String): Boolean {
     val uri = android.net.Uri.parse(url)
+    val view = android.content.Intent(android.content.Intent.ACTION_VIEW, uri)
+        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+    if (runCatching { context.startActivity(view) }.isSuccess) return true
     val browser = android.content.Intent
         .makeMainSelectorActivity(android.content.Intent.ACTION_MAIN, android.content.Intent.CATEGORY_APP_BROWSER)
         .setData(uri)
         .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-    val view = android.content.Intent(android.content.Intent.ACTION_VIEW, uri)
-        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-    return runCatching { context.startActivity(browser) }.isSuccess ||
-        runCatching { context.startActivity(view) }.isSuccess
+    return runCatching { context.startActivity(browser) }.isSuccess
 }
 
 private fun deliver(onCaptured: ((GachaLink) -> Unit)?, url: String) {

@@ -232,7 +232,8 @@ fun TopAppBar(title: String, color: Color = MiuixTheme.colorScheme.background,
     if (material) androidx.compose.material3.TopAppBar(title = { androidx.compose.material3.Text(title) },
         navigationIcon = navigationIcon, actions = actions,
         colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(containerColor = color))
-    else top.yukonga.miuix.kmp.basic.TopAppBar(title = title, color = color,
+    // 用 miuix 的小标题栏：返回按钮与标题同一行，高度也更紧凑
+    else top.yukonga.miuix.kmp.basic.SmallTopAppBar(title = title, color = color,
         navigationIcon = navigationIcon, actions = { Row(content = actions) })
 }
 
