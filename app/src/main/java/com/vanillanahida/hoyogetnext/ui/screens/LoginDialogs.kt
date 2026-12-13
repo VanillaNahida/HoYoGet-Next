@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -18,14 +19,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vanillanahida.hoyogetnext.R
 import com.vanillanahida.hoyogetnext.core.UserAccount
 import com.vanillanahida.hoyogetnext.ui.components.QrImage
 import com.vanillanahida.hoyogetnext.vm.AppViewModel
 import com.vanillanahida.hoyogetnext.ui.components.style.BasicComponent
+import com.vanillanahida.hoyogetnext.ui.components.style.Icon
+import com.vanillanahida.hoyogetnext.ui.components.style.IconButton
 import com.vanillanahida.hoyogetnext.ui.components.style.Text
 import com.vanillanahida.hoyogetnext.ui.components.style.TextButton
 import com.vanillanahida.hoyogetnext.ui.components.style.TextField
@@ -258,12 +264,21 @@ fun PasswordLoginDialog(vm: AppViewModel, onDismiss: () -> Unit) {
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Password),
                 visualTransformation = if (passwordVisible) androidx.compose.ui.text.input.VisualTransformation.None
                     else PasswordVisualTransformation(),
+                // 小眼睛按钮（Material Symbols 的 visibility / visibility_off）
                 trailingIcon = {
-                    TextButton(
-                        text = if (passwordVisible) "隐藏密码" else "显示密码",
+                    IconButton(
                         onClick = { passwordVisible = !passwordVisible },
                         modifier = Modifier.focusProperties { canFocus = false },
-                    )
+                    ) {
+                        Icon(
+                            imageVector = ImageVector.vectorResource(
+                                if (passwordVisible) R.drawable.ic_visibility_off else R.drawable.ic_visibility,
+                            ),
+                            contentDescription = if (passwordVisible) "隐藏密码" else "显示密码",
+                            modifier = Modifier.size(20.dp),
+                            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
+                    }
                 },
             )
             Spacer(Modifier.height(12.dp))
