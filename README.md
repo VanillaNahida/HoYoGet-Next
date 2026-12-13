@@ -18,178 +18,145 @@
 
 # HoYoGet Next
 
-一个使用 **Kotlin** + **Jetpack Compose** + **miuix** 设计并构建的 Android 应用，用于快捷获取米家游戏的抽卡分析链接。
+GitHub仓库：https://github.com/VanillaNahida/HoYoGet-Next  
+CNB 国内镜像仓库：https://cnb.cool/VanillaNahida/HoYoGet-Next  
 
-本工程按原版 `HoYoGet_2.4.1.apk`（`com.playerdeveloper.yuanshenget`）的行为重写，**不加载原 APK、不继承原签名与数据**，包名 `com.vanillanahida.hoyogetnext`，可与原版共存安装。
+用 **Kotlin + Jetpack Compose** 重写的米家游戏抽卡记录链接获取工具，一套应用覆盖账号登录、ADB 抓取、云游戏三种方式。
 
-# 这是什么
+按原版 `HoYoGet_2.4.1.apk`（`com.playerdeveloper.yuanshenget`）的行为重写，**不加载原 APK、不继承原签名与数据**，包名 `com.vanillanahida.hoyogetnext`，可与原版共存安装。
 
-提供三条获取路径，覆盖原版的全部用法：
+# 为什么用 HoYoGet Next
 
-1. **账号登录获取**（原神 | 绝区零）：扫码 / 短信 / 密码 / Cookies 登录米游社，查询绑定角色，调用 `genAuthKey` 生成抽卡记录链接。
-2. **ADB 获取**（全部米游）：通过 Shizuku / Stellar 或 Root 读取 logcat，按原版正则提取链接，前台服务保活，可选「兼容模式」轮询。
-3. **云游戏获取**（原神 | 崩铁）：内置 WebView 打开云游戏页面，用 `shouldInterceptRequest` 捕获链接并自动复制到剪贴板。
+- **三种获取方式一套应用**：账号登录（原神 / 绝区零）、ADB（全部米游，支持 Shizuku / Stellar / Root）、云游戏（原神 / 崩铁），互不干扰。
+- **双界面风格**：miuix（HyperOS 风）与 Material Design 3 随时切换；4 种外观模式、16 种主题色、卡片透明度可调。
+- **背景图两种来源**：自定义图片（裁剪后按图取色），或内置随机壁纸——每天自动换一张，也能跟随背景图自动切换深浅色。
+- **隐私友好**：无统计、无广告、无自有后端，账号凭证只存设备本地；协议内置、必须读完才能同意。
+- **开源可审计**：GPL-3.0，GitHub 与 CNB 双仓；应用内公告与更新检查直连 Release，国内可通过 CNB 镜像下载。
+- **与原版共存**：包名不同，签名与数据独立，不读取原版任何数据。
 
-# 程序界面
+# 界面
 
-> 界面截图待补充。当前 UI 全部由 miuix（HyperOS 风格）组件实现：主页三张模式卡可横滑切换，设置页为分组卡片，登录 / 确认等交互使用底部弹层与对话框，并自适应系统深浅色。
+| 主页 | ADB 获取 | 云游戏获取 |
+| :---: | :---: | :---: |
+| <img width="220" src="screenshots/home.jpg" /> | <img width="220" src="screenshots/adb.jpg" /> | <img width="220" src="screenshots/cloud.jpg" /> |
 
-# 特点
+| 设置 | 公告与消息 |
+| :---: | :---: |
+| <img width="240" src="screenshots/settings.jpg" /> | <img width="240" src="screenshots/announcement.jpg" /> |
 
-- 使用 miuix 组件构建的现代化界面，配色由 `MiuixTheme` 统一提供，全面支持深浅色与动态取色。
-- 三种获取方式一套应用内完成，账号、ADB、云游戏互不干扰。
-- 账号管理完整：米游社用户切换 / 删除 / 新增，游戏角色卡片支持刷新、导出 Cookies、删除。
-- ADB 模式支持 Shizuku、Stellar 与 Root 三种执行者，前台服务保活并给出通知提示。
-- 外观可调：4 种主题模式（极夜 / 白昼 / 跟随系统 / 跟随背景图片）、默认米游社蓝与 16 种强调色、卡片透明度、自定义背景图片并按图取色。
-- 首次启动展示内置《用户协议与隐私政策》：Markdown 渲染、必须滑动到正文末尾并阅读满 30 秒，点击同意后还需复述 30 字以内的协议要点，链接一律交给系统默认处理。
-- 无统计、无广告、无第三方登录网页，登录表单为原生 Compose 实现。
-- 与原版包名不同，可共存，不会读取原版的任何数据。
+# 工作原理
+
+### 账号登录获取（原神 | 绝区零）
+
+米游社 OAuth（扫码 / 短信 / 密码 / Cookies）拿到 `stoken` 后查询绑定角色，再按米游社的 DS 签名规则调用 `genAuthKey` 接口，由服务端返回一条带 `authkey` 的抽卡记录链接。
+
+### ADB 获取（全部米游）
+
+游戏打开抽卡历史页时会把含 `authkey` 的地址打进 logcat。本应用通过 Shizuku / Stellar 的 AIDL 用户服务（或 Root）执行 `logcat -d`，用正则提取出链接并复制到剪贴板。为避免 Binder 1MB 限制，采用分段轮询读取；「兼容模式」则改用更宽松的轮询策略适配部分机型。
+
+### 云游戏获取（原神 | 崩铁）
+
+内置 WebView 打开云游戏页面，通过 `shouldInterceptRequest` 捕获抽卡历史接口请求，从中取出 `authkey` 链接并自动复制。
+
+### 配套能力
+
+- **公告与更新**：启动时读取仓库里的公告与最新 Release 版本，有新公告或新版本才提示；更新说明取自 Release 的 `CHANGELOG.md`，下载链接按「源地址」指向 GitHub 或 CNB。
+- **随机壁纸**：接口 `ysnb.com.cn` 按屏幕方向返回手机 / PC 壁纸，本地缓存 24 小时，失败重试三次后回退「跟随系统」。
+- **Shizuku 安装**：官方安装包会同步到 CNB Release，应用内可直接跳转下载。
 
 # 使用方法
 
-1. 前往 [Releases](https://github.com/VanillaNahida/HoYoGet-Next/releases) 下载 APK 安装；若暂无产物，可按下方[构建](#构建与开发)自行编译 `app-debug.apk` 或 `app-release.apk`。
+1. 从 [Releases](https://github.com/VanillaNahida/HoYoGet-Next/releases) 下载 APK 安装；国内网络可改用 [CNB 镜像](https://cnb.cool/VanillaNahida/HoYoGet-Next/-/releases)。
+2. 按需选择获取方式：
 
-   > [!NOTE]
-   > 若网络环境较差，可使用 GitHub 文件代理加速下载。
-
-2. 按需要选择获取方式：
-
-   - **账号登录**：进入「账号登录获取」，扫码（米游社 App）或短信 / 密码 / Cookies 登录，登录后选择原神或绝区零的角色即可生成链接。
-   - **ADB 获取**：先安装并启动 Shizuku（或 Stellar），授权本应用；在游戏内打开抽卡历史页面，然后回到本应用点击「开始获取」。抓不到时可打开「兼容模式」重试。
-   - **云游戏获取**：进入「云游戏获取」，选择云·原神或云·星穹铁道，在网页内打开抽卡历史，命中后链接会自动复制到剪贴板。
+   - **账号登录**：进入「账号登录获取」，扫码或短信 / 密码 / Cookies 登录，选择角色后生成链接。
+   - **ADB 获取**：安装并启动 Shizuku（或 Stellar）并授权，游戏内打开抽卡历史页后回到应用点「开始获取」；失败时打开「兼容模式」重试。
+   - **云游戏获取**：进入「云游戏获取」打开云游戏页面，命中抽卡历史后链接自动复制。
 
    > [!WARNING]
-   > ADB 获取依赖游戏自身打印的日志。若没有在游戏内真正打开过抽卡记录页面，日志不会出现 authkey，程序自然拿不到链接。
+   > ADB 依赖游戏自身打印的日志：没有在游戏内真正打开过抽卡记录页面，日志里就不会出现 authkey。
 
 # 常见问题
 
-### 1、一直获取不到链接
+**一直获取不到链接？** 依次确认 Shizuku / Stellar 已启动并授权、游戏内确实打开了抽卡历史页、后台没有被系统清理（通知是否还在），再试「兼容模式」。
 
-按顺序排查：Shizuku / Stellar 是否已启动并授权、游戏内是否真的打开了抽卡历史页、是否被系统清理了后台（通知是否还在）。仍不行时打开「兼容模式」再试。
+**Shizuku 未安装 / 未启动 / 未授权？** 按钮会随状态变化：未安装时给出安装指引与下载入口，未启动时拉起管理器，未授权时请求权限。
 
-### 2、Shizuku 未安装 / 未启动 / 未授权
+**Android 11 以下无法启动 Shizuku？** 无线调试是 Android 11+ 才有的能力，低版本请用 Root，或连接电脑用有线 ADB 启动。
 
-按钮会随状态变化：未安装时提示前往下载，未启动时拉起 Shizuku 管理器，未授权时请求权限。三种状态都处理完才会出现「开始获取」。
+**短信 / 密码登录要求人机验证？** 地理风控会返回 `-3101`，当前未内置 Geetest，请改用扫码登录。
 
-### 3、Android 11 以下无法启动 Shizuku
+**云游戏打不开或拿不到链接？** 云游戏页面本身需可访问，且必须在网页里打开抽卡历史页才会产生可拦截的请求。
 
-无线调试是 Android 11 才有的能力，低版本请改用 Root 方式，或使用有线 ADB 启动 Shizuku。
-
-### 4、短信 / 密码登录提示人机验证
-
-地理风控触发时接口会返回 `-3101`，当前版本不内置 Geetest 验证，请直接改用扫码登录。
-
-### 5、云游戏页面打不开或拿不到链接
-
-云游戏页面本身需要可正常访问，且必须在网页内打开抽卡历史页面才会产生可拦截的请求。
-
-### 6、能否与原版同时安装
-
-可以。本工程包名不同，签名与数据均独立，不会覆盖也不会读取原版数据。
+**能否与原版同时安装？** 可以，包名不同，数据互不影响。
 
 # 技术栈
 
-- Kotlin 2.2.21、Jetpack Compose（Compose Multiplatform 1.9.3 的 Android 目标）
-- **miuix**（`top.yukonga.miuix.kmp:miuix:0.7.2`）：Scaffold / TopAppBar / Card / BasicComponent / SuperDialog / SuperBottomSheet / SuperDropdown / Switch / Slider / TextField / MiuixIcons
-- DataStore、OkHttp、ZXing、Shizuku API 13.1.5（AIDL 用户服务）、commonmark-java 0.21.0（Markdown 解析）
-- AGP 8.7.3、Gradle 8.9、JDK 17+、compileSdk 35、minSdk 24
-- 版本：`versionName 1.0.0`、`versionCode 2004002`，应用名 `HoYoGet Next`
+- Kotlin 2.2.21、Jetpack Compose（Compose Multiplatform 1.9.3）、Material 3
+- miuix `top.yukonga.miuix.kmp:miuix:0.7.2`：Scaffold / Card / BasicComponent / SuperDialog / SuperBottomSheet / SuperDropdown 等
+- DataStore、OkHttp、ZXing、uCrop、commonmark-java（Markdown 渲染）、Shizuku API 13.1.5（AIDL 用户服务）
+- AGP 8.7.3、Gradle 8.9、JDK 17、compileSdk 35、minSdk 24
+- 当前版本：`versionName 1.0.1`、`versionCode 20261213`
 
 # 项目结构
 
 ```
-BetterHoYoGet/
-├── app/
-│   ├── build.gradle                        # 应用模块：SDK、签名、依赖
-│   ├── proguard-rules.pro
-│   └── src/
-│       ├── main/
-│       │   ├── AndroidManifest.xml         # 权限、前台服务、Shizuku Provider
-│       │   ├── aidl/com/vanillanahida/hoyogetnext/IShellService.aidl   # Shizuku 用户服务接口
-│       │   ├── assets/
-│       │   │   ├── gt4/                    # Geetest v4 验证页（预留）
-│       │   │   └── placeholder.html
-│       │   ├── java/com/vanillanahida/hoyogetnext/
-│       │   │   ├── HoYoGetApp.kt           # Application 入口
-│       │   │   ├── MainActivity.kt         # 单 Activity 入口
-│       │   │   ├── adb/                    # Shell 状态机、AdbCaptureService、ShellUserService
-│       │   │   ├── core/                   # Prefs、UserSettings、Models、GachaLog、CacheManager、WeChat
-│       │   │   ├── data/                   # AccountRepository（用户 / 游戏账号）
-│       │   │   ├── net/                    # Ds/DsV2 签名、Http、PassportApi、TakumiApi、GachaUrl、BackendApi
-│       │   │   ├── ui/                     # AppRoot 路由、theme、screens、components、web、about
-│       │   │   │   └── legal/              # 首次启动协议页、Markdown 解析与渲染
-│       │   │   └── vm/                     # AppViewModel（全局状态）
-│       │   └── res/                        # 图标、主题、深浅色颜色
-│       └── test/java/com/vanillanahida/hoyogetnext/
-│           ├── GachaLogTest.kt             # 日志正则提取
-│           └── GachaUrlTest.kt             # 抽卡链接生成
-├── build.gradle                            # AGP / Kotlin / Compose 插件版本
-├── settings.gradle                         # 模块与仓库（含阿里云镜像）
-├── gradle.properties
-├── gradlew / gradlew.bat                   # Gradle 8.9 wrapper
-├── keystore.properties.example             # 签名配置模板
-├── AppIcon.png / AppIcon.psd               # 应用图标源文件
-└── README.md
+app/src/main/java/com/vanillanahida/hoyogetnext/
+├── HoYoGetApp.kt / MainActivity.kt      # Application 与单 Activity 入口
+├── adb/                                 # Shell 状态机、AdbCaptureService、Shizuku 用户服务
+├── core/                                # Prefs、UserSettings、Models、GachaLog、CacheManager
+├── data/                                # AccountRepository（用户 / 游戏账号）
+├── net/                                 # DS 签名、Http、PassportApi、TakumiApi、GachaUrl、BackendApi
+├── ui/                                  # AppRoot 路由、theme、screens、components、web、about
+│   ├── legal/                           # 协议页与 Markdown 解析渲染
+│   └── util/                            # 背景图片、随机壁纸
+└── vm/                                  # AppViewModel（全局状态）
 ```
 
-本地另有 `docs/`（功能清单、逆向清单、验收记录）、`recovery/`（反编译证据）、`dist/`（打包产物），这些目录不入库。
+```
+├── .github/workflows/                    # 发布、CNB 镜像、Release 同步
+├── screenshots/                          # README 用的界面截图
+├── app/                                  # 应用模块（build.gradle、proguard、src）
+├── TERMS_AND_PRIVACY.md                  # 用户协议与隐私政策（构建时打包进 assets）
+├── CHANGELOG.md                          # 预置更新日志
+└── build.gradle / settings.gradle        # 构建配置（含阿里云镜像）
+```
 
-# 构建与开发
+# 构建
 
-### 环境准备
-
-- Windows / macOS / Linux，JDK 17 及以上
-- Android SDK（compileSdk 35、build-tools 35），并在根目录 `local.properties` 中写入 `sdk.dir`
-- 无需手动安装 Gradle，直接使用仓库内的 wrapper（8.9）
-
-### 构建
+- JDK 17+、Android SDK（compileSdk 35），根目录 `local.properties` 写入 `sdk.dir`
+- 仓库自带 Gradle 8.9 wrapper，也可用本机安装的 Gradle 8.9 执行相同任务：
 
 ```powershell
-# 调试包
-.\gradlew.bat :app:assembleDebug
-
-# 发布包
-.\gradlew.bat :app:assembleRelease
-
-# 单元测试
-.\gradlew.bat :app:testDebugUnitTest
+.\gradlew.bat :app:assembleDebug        # 调试包
+.\gradlew.bat :app:testDebugUnitTest    # 单元测试
+.\gradlew.bat :app:assembleRelease      # 发布包
 ```
 
-产物位于 `app/build/outputs/apk/debug/app-debug.apk` 与 `app/build/outputs/apk/release/app-release.apk`。
-
-`settings.gradle` 已配置阿里云镜像，网络受限时也能拉取依赖。
-
-协议正文位于仓库根目录 `TERMS_AND_PRIVACY.md`，构建时由 Gradle 任务 `syncTermsAsset` 自动复制进 `assets/terms/`，修改文档后无需手动同步到 `app` 模块。
+产物在 `app/build/outputs/apk/` 下。协议正文改动后无需手动同步，构建任务 `syncTermsAsset` 会自动打包。
 
 ### 签名
 
-复制 `keystore.properties.example` 为 `keystore.properties`，填入 `storeFile`、`storePassword`、`keyAlias`、`keyPassword`。该文件与 `*.jks` 均已被 `.gitignore` 排除，请勿提交。
-
-缺少 `keystore.properties` 时，release 包会退回使用 debug 签名。
+复制 `keystore.properties.example` 为 `keystore.properties` 并填入 `storeFile`、`storePassword`、`keyAlias`、`keyPassword`（该文件与 `*.jks` 已被忽略，请勿提交）。缺少配置时 release 包回退 debug 签名。
 
 ### 开发约定
 
-- **界面组件**：统一使用 miuix 组件与 `MiuixTheme` 配色，不要自行写死颜色，也不要混用 Material3 组件。
-- **网络层**：请求统一走 `net/Http`，DS 签名在 `net/Ds.kt` / `net/DsV2.kt`，公共头在 `net/PassportApi.kt` 与 `net/TakumiApi.kt` 内集中处理。
-- **凭证存储**：`stoken`、Cookies 等只写入应用私有 DataStore；导出 Cookies 必须由用户主动触发。
-- **耗时任务**：日志抓取、登录、图片加载放在协程或服务线程中，注意取消与竞态，UI 线程只做状态渲染。
-- **测试**：涉及正则与链接拼接的改动，需同步补充 `app/src/test` 下的单元测试。
-- **构建产物**：`build/`、`dist/`、`*.apk` 均不入库。
+- 界面统一走 `ui/components/style` 的包装层（miuix / Material 3 双实现），不写死颜色。
+- 网络请求集中在 `net/Http`，签名与公共头分别放在 `Ds*.kt`、`PassportApi.kt`、`TakumiApi.kt`。
+- 凭证只写应用私有 DataStore，导出 Cookies 必须由用户主动触发。
+- 涉及正则与链接拼接的改动，同步补充 `app/src/test` 下的单元测试。
 
 # 安全与隐私
 
-- 账号凭证（stoken / Cookies）仅保存在应用私有 DataStore 中，「导出 Cookies」需要用户主动操作。
-- 不内置统计、广告或第三方登录网页，登录表单为原生 Compose 实现。
-- 云游戏与协议页面在内置 WebView 中打开；`weixin://`、`alipays://`、`intent://` 交给系统处理。
+账号凭证仅存应用私有 DataStore；不集成统计、广告或第三方登录网页；所有网络请求由设备直发，不经过维护者服务器。完整的请求去向、权限说明与数据清单见 [用户协议与隐私政策](TERMS_AND_PRIVACY.md)。
 
 # 与原版的差异
 
-- 包名不同，可与原版共存，不读取原版数据。
+- 包名不同，可共存，不读取原版数据。
 - 合并 DataStore 文件，重名键改为 `updateVersion` / `ignoredVersions`。
-- 主页用「模式卡 + Pager」替代原版的 3D 翻转卡片。
-- Shizuku 侧使用 AIDL 用户服务，输出改为轮询 `logcat -d -t 4000`，避开 Binder 1MB 限制。
-- 未内置原版的 UCrop、统计 / 广告 SDK 与自有登录网页。
-- 短信 / 密码遇到人机验证时提示改用扫码登录（未接入 Geetest）。
+- 主页改为「模式卡 + Pager」，新增 miuix / Material 3 双风格与随机壁纸。
+- Shizuku 侧改用 AIDL 用户服务 + 轮询 `logcat`，避开 Binder 1MB 限制。
+- 未内置原版的统计 / 广告 SDK、UCrop 与自有登录网页；短信 / 密码遇到人机验证时提示改用扫码。
 
 # 反馈
 
