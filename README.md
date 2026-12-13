@@ -96,7 +96,6 @@ CNB 国内镜像仓库：https://cnb.cool/VanillaNahida/HoYoGet-Next
 - miuix `top.yukonga.miuix.kmp:miuix:0.7.2`：Scaffold / Card / BasicComponent / SuperDialog / SuperBottomSheet / SuperDropdown 等
 - DataStore、OkHttp、ZXing、uCrop、commonmark-java（Markdown 渲染）、Shizuku API 13.1.5（AIDL 用户服务）
 - AGP 8.7.3、Gradle 8.9、JDK 17、compileSdk 35、minSdk 24
-- 当前版本：`versionName 1.0.1`、`versionCode 20261213`
 
 # 项目结构
 
