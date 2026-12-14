@@ -47,9 +47,6 @@ dist/
 # ===== 逆向与验收产物（可能含账号信息）=====
 mihoyo-api-sdk/
 recovery/
-docs/screenshots/
-docs/inventory/
-docs/
 *.pb
 
 # ===== 系统文件 =====
