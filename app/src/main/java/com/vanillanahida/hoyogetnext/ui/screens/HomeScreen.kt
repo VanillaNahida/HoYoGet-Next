@@ -140,6 +140,7 @@ fun HomeScreen(
                 Text(
                     text = greeting,
                     style = MiuixTheme.textStyles.title4,
+                    color = MiuixTheme.colorScheme.onBackground,
                     maxLines = 1,
                     modifier = Modifier
                         .weight(1f)
