@@ -147,10 +147,20 @@ fun HomeScreen(
                         .basicMarquee(),
                 )
                 IconButton(onClick = onOpenSettings) {
-                    Icon(MiuixIcons.Useful.Settings, contentDescription = "设置", modifier = Modifier.size(22.dp))
+                    Icon(
+                        MiuixIcons.Useful.Settings,
+                        contentDescription = "设置",
+                        modifier = Modifier.size(22.dp),
+                        tint = MiuixTheme.colorScheme.onBackground,
+                    )
                 }
                 IconButton(onClick = { showMore.value = true }) {
-                    Icon(MiuixIcons.Useful.More, contentDescription = "更多", modifier = Modifier.size(22.dp))
+                    Icon(
+                        MiuixIcons.Useful.More,
+                        contentDescription = "更多",
+                        modifier = Modifier.size(22.dp),
+                        tint = MiuixTheme.colorScheme.onBackground,
+                    )
                 }
             }
         },
