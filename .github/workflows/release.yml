@@ -1,4 +1,4 @@
-# 打 tag（形如 v1.0.1-BETA）后自动：
+# main 的最新提交同时包含 build: 和版本号（如 build: 发布 v1.0.5）后自动：
 #   1. 按「tag 去掉 v」写 versionName、按编译时间（GMT+8）写 versionCode（只改本地构建用的副本）；
 #   2. 构建 Release APK，连同生成的 CHANGELOG.md 一起作为 Release 资产发布；
 #   3. 触发 CNB 镜像与 Release 同步。
@@ -13,39 +13,69 @@ name: Release
 
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
   workflow_dispatch:
     inputs:
       tag:
-        description: "要发布的版本标签，如 v1.0.2（需先推送同名 tag）"
+        description: "要发布的版本标签，如 v1.0.2（不存在时自动创建）"
         required: true
 
 permissions:
   contents: write
   actions: write   # 发布后手动触发镜像 / CNB 同步 workflow
 
-# 同一时间只跑一个发布任务，避免重复创建 Release
-concurrency:
-  group: release
-  cancel-in-progress: false
-
 jobs:
+  detect:
+    if: github.event_name == 'workflow_dispatch' || (!github.event.deleted && contains(github.event.head_commit.message, 'build'))
+    runs-on: ubuntu-latest
+    permissions: {}
+    outputs:
+      tag: ${{ steps.parse.outputs.tag }}
+    steps:
+      - name: 识别发布版本
+        id: parse
+        shell: python
+        run: |
+          import json, os, re
+          with open(os.environ["GITHUB_EVENT_PATH"]) as f:
+              event = json.load(f)
+          if os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch":
+              tag = event["inputs"]["tag"]
+              if not re.fullmatch(r"v[0-9A-Za-z._-]+", tag):
+                  raise SystemExit("无效的手动发布标签")
+          else:
+              message = event["head_commit"]["message"]
+              versions = set(re.findall(r"(?<![A-Za-z0-9_.])v[0-9]+\.[0-9]+\.[0-9]+(?![A-Za-z0-9_+.-])", message))
+              if "build:" not in message or not versions:
+                  print("未匹配发布格式，跳过构建")
+                  raise SystemExit(0)
+              if len(versions) != 1:
+                  raise SystemExit("提交信息包含多个版本号，无法确定发布版本")
+              tag = versions.pop()
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              print(f"tag={tag}", file=f)
+
   release:
+    needs: detect
+    if: needs.detect.outputs.tag != ''
+    concurrency:
+      group: release
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      # 不指定 ref：tag 推送时检出该 tag，手动触发时检出所选分支。
-      # 这样即使 tag 还不存在也不会在检出阶段失败，缺少的 tag 由下一步创建。
       - name: 检出代码
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: 根据最新 tag 与编译时间（GMT+8）写入版本号
+      - name: 根据发布标签与编译时间（GMT+8）写入版本号
         id: ver
+        env:
+          TAG: ${{ needs.detect.outputs.tag }}
         run: |
           set -euo pipefail
-          tag="${{ github.event.inputs.tag || github.ref_name }}"
+          tag="$TAG"
           case "$tag" in
             v*) ;;
             *) echo "tag 必须形如 v1.0.2：$tag" >&2; exit 1 ;;
@@ -63,7 +93,10 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           if git ls-remote --tags --exit-code origin "refs/tags/${tag}" > /dev/null 2>&1; then
-            echo "tag ${tag} 已存在"
+            if [[ "$(git rev-parse "refs/tags/${tag}^{commit}")" != "$(git rev-parse HEAD)" ]]; then
+              echo "标签 ${tag} 已指向其他提交，取消发布" >&2
+              exit 1
+            fi
           else
             echo "tag ${tag} 不存在，在当前提交上创建"
             git tag "${tag}"
