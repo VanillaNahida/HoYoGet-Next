@@ -150,6 +150,11 @@ fun WebScreen(
     val webContent: @Composable (Modifier) -> Unit = { m ->
         AndroidView(
             modifier = m,
+            onReset = null,
+            onRelease = { view ->
+                webView = null
+                view.destroy()
+            },
             factory = { ctx ->
                 CloudAwareWebView(ctx, isCloud, confirmExit).apply {
                     layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)

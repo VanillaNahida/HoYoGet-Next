@@ -96,6 +96,11 @@ fun WebLoginScreen(
     ) { padding ->
         AndroidView(
             modifier = Modifier.fillMaxSize().padding(padding),
+            onReset = null,
+            onRelease = { view ->
+                webView = null
+                view.destroy()
+            },
             factory = { ctx ->
                 WebView(ctx).apply {
                     settings.javaScriptEnabled = true

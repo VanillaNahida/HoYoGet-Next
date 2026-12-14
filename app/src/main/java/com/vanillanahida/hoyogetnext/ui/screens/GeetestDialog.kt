@@ -41,6 +41,10 @@ fun GeetestDialog(
     ) {
         AndroidView(
             modifier = Modifier.fillMaxWidth().height(380.dp),
+            onReset = null,
+            onRelease = { view ->
+                view.destroy()
+            },
             factory = { ctx ->
                 WebView(ctx).apply {
                     settings.javaScriptEnabled = true
