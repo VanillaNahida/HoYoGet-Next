@@ -1,4 +1,4 @@
-## 你好，欢迎使用HoYoGet Next！🎉🎉🎉
+## 欢迎使用HoYoGet Next！🎉🎉🎉
 
 >  与你的日常，就是奇迹！
 
