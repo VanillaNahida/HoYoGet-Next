@@ -46,14 +46,13 @@ object Shell {
 
     /** 原版 n62.b() 的状态机：0 未安装 / 1 未启动 / 2 未授权 / 3 已就绪 / 5 正在运行。 */
     fun status(pm: PackageManager): Int {
-        if (managerPackage(pm) == null) return 0
-        return try {
+        // thedjchi/Shizuku 隐藏管理器后，仍可能收到有效的 Binder。
+        runCatching {
             if (Shizuku.pingBinder()) {
-                if (Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) 3 else 2
-            } else 1
-        } catch (_: Throwable) {
-            1
+                return if (Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) 3 else 2
+            }
         }
+        return if (managerPackage(pm) == null) 0 else 1
     }
 
     fun requestPermission() {

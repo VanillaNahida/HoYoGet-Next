@@ -62,7 +62,7 @@ CNB 国内镜像仓库：https://cnb.cool/VanillaNahida/HoYoGet-Next
 
 - **公告与更新**：启动时读取仓库里的公告与最新 Release 版本，有新公告或新版本才提示；更新说明取自 Release 的 `CHANGELOG.md`，下载链接按「源地址」指向 GitHub 或 CNB。
 - **随机壁纸**：接口 `ysnb.com.cn` 按屏幕方向返回手机 / PC 壁纸，本地缓存 24 小时，失败重试三次后回退「跟随系统」。
-- **Shizuku 安装**：官方安装包会同步到 CNB Release，应用内可直接跳转下载。
+- **Shizuku 安装**：原版可从 CNB 镜像下载，也可选择 [thedjchi 分支](https://github.com/thedjchi/Shizuku/releases)。两者默认包名相同。隐藏管理器时，应用需收到 Shizuku 服务的 Binder 才能识别服务并请求授权。
 
 # 使用方法
 

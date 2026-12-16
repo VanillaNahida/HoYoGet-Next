@@ -188,9 +188,14 @@ fun AdbModeScreen(vm: AppViewModel, onOpenWeb: (String, String) -> Unit) {
                     },
                 )
                 SettingRow(
-                    title = "安装Shizuku",
+                    title = "安装 Shizuku 原版",
                     summary = "官方安装包已同步到 CNB 镜像，方便国内下载",
                     onClick = { showInstallGuide = true },
+                )
+                SettingRow(
+                    title = "安装 Shizuku（thedjchi 分支）",
+                    summary = "前往 GitHub 发布页，与原版使用相同包名",
+                    onClick = { context.openUrl("https://github.com/thedjchi/Shizuku/releases") },
                 )
                 com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
                 SettingRow(
@@ -336,7 +341,7 @@ private fun openManager(context: Context, pm: android.content.pm.PackageManager,
 }
 
 private fun statusTitle(status: Int, manager: String): String = when (status) {
-    0 -> "未安装 $manager"
+    0 -> "未检测到 $manager"
     1 -> "$manager 未启动"
     2 -> "$manager 未授权"
     3, 4 -> "$manager 已就绪"
@@ -347,7 +352,7 @@ private fun statusTitle(status: Int, manager: String): String = when (status) {
 private fun statusSummary(status: Int, manager: String, version: String): String {
     val ver = if (version.isBlank()) "" else "版本 $version\n"
     return when (status) {
-        0 -> "HoYoGet Next 需要 $manager 来辅助完成 ADB 操作"
+        0 -> "请安装并启动 $manager。若已隐藏管理器，请先确认服务已启动且允许本应用访问。"
         1 -> ver + "你需要在 $manager 中启动服务"
         2 -> ver + "需要授权以继续"
         3 -> ver + "可以开始获取了"

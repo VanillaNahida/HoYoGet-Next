@@ -23,6 +23,9 @@ class MainActivity : ComponentActivity() {
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
+    private val binderReceived = Shizuku.OnBinderReceivedListener { refreshManager() }
+    private val binderDead = Shizuku.OnBinderDeadListener { refreshManager() }
+
     private val permissionListener = Shizuku.OnRequestPermissionResultListener { _, grantResult ->
         CaptureState.status.value = if (grantResult == PackageManager.PERMISSION_GRANTED) 3 else 2
     }
@@ -46,6 +49,18 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        Shizuku.addBinderReceivedListener(binderReceived)
+        Shizuku.addBinderDeadListener(binderDead)
+        refreshManager()
+    }
+
+    override fun onPause() {
+        Shizuku.removeBinderReceivedListener(binderReceived)
+        Shizuku.removeBinderDeadListener(binderDead)
+        super.onPause()
+    }
+
+    private fun refreshManager() {
         CaptureState.status.value = Shell.status(packageManager)
         if (CaptureState.status.value == 3 && !CaptureState.running.value) {
             CaptureState.backend.value = Shell.managerLabel(packageManager)
