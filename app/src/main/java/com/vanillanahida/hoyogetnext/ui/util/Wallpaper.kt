@@ -1,10 +1,14 @@
 package com.vanillanahida.hoyogetnext.ui.util
 
+import android.content.ContentValues
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import android.util.AtomicFile
 import com.vanillanahida.hoyogetnext.core.PrefKeys
 import com.vanillanahida.hoyogetnext.core.Prefs
@@ -31,6 +35,37 @@ object Wallpaper {
         BitmapFactory.decodeFile(file(context).absolutePath, options)
         options.outWidth > 0 && options.outHeight > 0
     }.getOrDefault(false)
+
+    /** 直接复制缓存的 JPEG，避免重新请求或二次压缩。 */
+    suspend fun saveToAlbum(context: Context): Boolean = withContext(Dispatchers.IO) {
+        val resolver = context.contentResolver
+        val values = ContentValues().apply {
+            put(MediaStore.Images.Media.DISPLAY_NAME, "HoYoGet_${System.currentTimeMillis()}.jpg")
+            put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+            if (Build.VERSION.SDK_INT >= 29) {
+                put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/HoYoGet")
+                put(MediaStore.Images.Media.IS_PENDING, 1)
+            }
+        }
+        runCatching {
+            file(context).inputStream().use { input ->
+                val uri = checkNotNull(resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values))
+                try {
+                    checkNotNull(resolver.openOutputStream(uri)).use { output ->
+                        check(input.copyTo(output) > 0)
+                    }
+                    if (Build.VERSION.SDK_INT >= 29) {
+                        values.clear()
+                        values.put(MediaStore.Images.Media.IS_PENDING, 0)
+                        check(resolver.update(uri, values, null, null) > 0)
+                    }
+                } catch (error: Exception) {
+                    resolver.delete(uri, null, null)
+                    throw error
+                }
+            }
+        }.isSuccess
+    }
 
     fun load(context: Context): Bitmap? = runCatching {
         BitmapFactory.decodeFile(file(context).absolutePath)

@@ -1,7 +1,11 @@
 package com.vanillanahida.hoyogetnext.ui.screens
 
 import android.webkit.CookieManager
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.widget.Toast
+import com.vanillanahida.hoyogetnext.ui.util.Wallpaper
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -77,8 +81,23 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit, onOpenTerms: () -> Unit
         if (com.vanillanahida.hoyogetnext.core.ImageSource.of(imageSource) == com.vanillanahida.hoyogetnext.core.ImageSource.Custom) {
             BackgroundImage.hasImage(context)
         } else {
-            com.vanillanahida.hoyogetnext.ui.util.Wallpaper.hasImage(context)
+            Wallpaper.hasImage(context)
         }
+    }
+    var savingWallpaper by remember { mutableStateOf(false) }
+    fun saveWallpaper() {
+        if (savingWallpaper) return
+        savingWallpaper = true
+        scope.launch {
+            try {
+                vm.toast(if (Wallpaper.saveToAlbum(context)) "壁纸已保存至相册" else "壁纸保存失败，请重试")
+            } finally {
+                savingWallpaper = false
+            }
+        }
+    }
+    val requestStorage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) saveWallpaper() else vm.toast("需要存储权限才能保存壁纸")
     }
     val accentValue by s.accentColor.collectAsStateWithLifecycle()
     val accentSource by s.accentSource.collectAsStateWithLifecycle()
@@ -213,15 +232,29 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit, onOpenTerms: () -> Unit
                             vm.ensureWallpaper()
                         },
                     )
-                    // 只有图片源是「内置随机背景图」时才显示刷新按钮
+                    // 仅内置随机背景图支持刷新和保存。
                     if (com.vanillanahida.hoyogetnext.core.ImageSource.of(imageSource) ==
                         com.vanillanahida.hoyogetnext.core.ImageSource.BuiltIn
                     ) {
                         com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
                         SettingRow(
                             title = "刷新背景图",
-                            summary = "换一张随机壁纸（每天也会自动更换）",
+                            summary = "换一张随机壁纸",
                             onClick = { vm.ensureWallpaper(force = true) },
+                        )
+                        com.vanillanahida.hoyogetnext.ui.components.style.HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
+                        SettingRow(
+                            title = "将当前壁纸原图保存至相册",
+                            onClick = {
+                                val permission = Manifest.permission.WRITE_EXTERNAL_STORAGE
+                                when {
+                                    !hasBackgroundImage -> vm.toast("暂无壁纸，请先刷新背景图")
+                                    Build.VERSION.SDK_INT < 29 &&
+                                        context.checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED ->
+                                        requestStorage.launch(permission)
+                                    else -> saveWallpaper()
+                                }
+                            },
                         )
                     }
                     // 只有图片源是「自定义图片」时才显示选择图片

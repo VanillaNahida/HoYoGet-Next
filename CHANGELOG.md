@@ -2,6 +2,10 @@
 
 [GitHub 下载](https://github.com/VanillaNahida/HoYoGet-Next/releases) · [CNB 镜像下载](https://cnb.cool/VanillaNahida/HoYoGet-Next/-/releases)
 
+## v1.0.7（未发布）
+
+- 新增随机壁纸保存功能。在「设置」中将「图片源」设为「内置随机背景图」，点击「刷新背景图」下方的「将当前壁纸原图保存至相册」即可离线保存当前缓存的图片。
+
 ## v1.0.5（未发布）
 
 - 修复退出内置网页后音乐可能继续播放的问题。关闭网页、网页登录页或人机验证弹窗时，应用会主动销毁 WebView，避免内存泄漏。
