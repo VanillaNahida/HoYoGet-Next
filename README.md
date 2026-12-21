@@ -30,8 +30,8 @@ CNB 国内镜像仓库：https://cnb.cool/VanillaNahida/HoYoGet-Next
 
 # 📥 快速下载 HoYoGet Next
 
-[![GitHub 最新版](https://img.shields.io/badge/GitHub-%E6%9C%80%E6%96%B0%E7%89%88-0078D4?style=for-the-badge&logo=github&logoColor=white)](https://github.com/VanillaNahida/HoYoGet-Next/releases/latest)
-[![CNB 国内镜像（国内用户推荐！）](https://img.shields.io/badge/CNB-%E5%9B%BD%E5%86%85%E9%95%9C%E5%83%8F-00875A?style=for-the-badge)](https://cnb.cool/VanillaNahida/HoYoGet-Next/-/releases)
+[![GitHub Release](https://img.shields.io/badge/GitHub-Release-0078D4?style=for-the-badge&logo=github&logoColor=white)](https://github.com/VanillaNahida/HoYoGet-Next/releases/latest)
+[![CNB 国内镜像](https://img.shields.io/badge/CNB-%E5%9B%BD%E5%86%85%E9%95%9C%E5%83%8F%E9%AB%98%E9%80%9F%E4%B8%8B%E8%BD%BD-00875A?style=for-the-badge)](https://cnb.cool/VanillaNahida/HoYoGet-Next/-/releases)
 
 # 为什么用 HoYoGet Next
 
