@@ -180,9 +180,20 @@ jobs:
             echo
             echo "## 下载"
             echo
-            echo "- [一键下载 APK（GitHub）](https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${apk})"
-            echo "- [CNB 镜像下载](https://cnb.cool/${GITHUB_REPOSITORY}/-/releases/download/${TAG}/${apk})"
           } > CHANGELOG.md
+
+          # Keep the app asset text-only. CNB mirrors the GitHub release body.
+          cp CHANGELOG.md RELEASE_BODY.md
+          github_url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${apk}"
+          cnb_url="https://cnb.cool/${GITHUB_REPOSITORY}/-/releases/download/${TAG}/${apk}"
+          {
+            echo "- [一键下载 APK（GitHub）]($github_url)"
+            echo "- [CNB 镜像下载]($cnb_url)"
+          } >> CHANGELOG.md
+          {
+            echo "[![GitHub 下载 APK](https://img.shields.io/badge/GitHub-%E4%B8%8B%E8%BD%BD%20APK-0078D4?style=for-the-badge&logo=github&logoColor=white)]($github_url)"
+            echo "[![CNB 镜像下载 APK](https://img.shields.io/badge/CNB-%E9%95%9C%E5%83%8F%E4%B8%8B%E8%BD%BD-00875A?style=for-the-badge)]($cnb_url)"
+          } >> RELEASE_BODY.md
           cat CHANGELOG.md
 
       - name: 发布 GitHub Release
@@ -190,7 +201,7 @@ jobs:
         with:
           tag_name: ${{ steps.ver.outputs.tag }}
           name: HoYoGet Next ${{ steps.ver.outputs.name }}
-          body_path: CHANGELOG.md
+          body_path: RELEASE_BODY.md
           files: |
             dist/*.apk
             CHANGELOG.md

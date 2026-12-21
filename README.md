@@ -7,12 +7,15 @@
 
 <div align="center">
 
-  [![Stars](https://img.shields.io/github/stars/VanillaNahida/HoYoGet-Next?style=flat-square)](https://github.com/VanillaNahida/HoYoGet-Next/stargazers)
-  [![Forks](https://img.shields.io/github/forks/VanillaNahida/HoYoGet-Next?style=flat-square)](https://github.com/VanillaNahida/HoYoGet-Next/network)
-  [![Issues](https://img.shields.io/github/issues/VanillaNahida/HoYoGet-Next?style=flat-square)](https://github.com/VanillaNahida/HoYoGet-Next/issues)
-  [![Platform](https://img.shields.io/badge/Platform-Android-brightgreen.svg?style=flat-square)]()
-  [![Framework](https://img.shields.io/badge/Framework-Compose%20%2B%20miuix-blue?style=flat-square)]()
-  [![作者](https://img.shields.io/badge/%E4%BD%9C%E8%80%85-VanillaNahida-green)](https://github.com/VanillaNahida)
+[![Release](https://img.shields.io/github/v/release/VanillaNahida/HoYoGet-Next?style=flat-square&logo=github&color=0078D4)](https://github.com/VanillaNahida/HoYoGet-Next/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/VanillaNahida/HoYoGet-Next/total?style=flat-square&color=2EA44F)](https://github.com/VanillaNahida/HoYoGet-Next/releases)
+[![License](https://img.shields.io/github/license/VanillaNahida/HoYoGet-Next?style=flat-square&color=orange)](https://github.com/VanillaNahida/HoYoGet-Next/blob/main/LICENSE)
+[![Stars](https://img.shields.io/github/stars/VanillaNahida/HoYoGet-Next?style=flat-square&color=E3B341)](https://github.com/VanillaNahida/HoYoGet-Next/stargazers)
+
+[![Android](https://img.shields.io/badge/Android-7.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/VanillaNahida/HoYoGet-Next/releases/latest)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.2.21-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org/)
+[![UI](https://img.shields.io/badge/UI-Compose%20%2B%20miuix-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white)](https://github.com/VanillaNahida/HoYoGet-Next#技术栈)
+[![CNB](https://img.shields.io/badge/CNB-%E5%9B%BD%E5%86%85%E9%95%9C%E5%83%8F-00A6FF?style=flat-square)](https://cnb.cool/VanillaNahida/HoYoGet-Next/-/releases)
 
 </div>
 
@@ -24,6 +27,11 @@ CNB 国内镜像仓库：https://cnb.cool/VanillaNahida/HoYoGet-Next
 用 **Kotlin + Jetpack Compose** 重写的米家游戏抽卡记录链接获取工具，一套应用覆盖账号登录、ADB 抓取、云游戏三种方式。
 
 按原版 `HoYoGet_2.4.1.apk`（`com.playerdeveloper.yuanshenget`）的行为重写，**不加载原 APK、不继承原签名与数据**，包名 `com.vanillanahida.hoyogetnext`，可与原版共存安装。
+
+# 📥 快速下载 HoYoGet Next
+
+[![GitHub 最新版](https://img.shields.io/badge/GitHub-%E6%9C%80%E6%96%B0%E7%89%88-0078D4?style=for-the-badge&logo=github&logoColor=white)](https://github.com/VanillaNahida/HoYoGet-Next/releases/latest)
+[![CNB 国内镜像（国内用户推荐！）](https://img.shields.io/badge/CNB-%E5%9B%BD%E5%86%85%E9%95%9C%E5%83%8F-00875A?style=for-the-badge)](https://cnb.cool/VanillaNahida/HoYoGet-Next/-/releases)
 
 # 为什么用 HoYoGet Next
 
